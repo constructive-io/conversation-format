@@ -315,6 +315,21 @@ Mark: `{ "show": ["faces", "lower-third"] }`.
 it always holds, can't be placed with `at:`, can't be stopped or set, accepts
 only `start:`, `for:` and `vol:`, and its sound must be a `file:`.
 
+### 11.4 Source
+
+For a script written from a recording. `[source FILE]` says which recording the
+lines after it come from. Mark: `{ "file": "talk.mp4" }`. A line gains `start:`
+and `end:`, when in that recording it begins and ends (`from:` is `start:`, as
+everywhere):
+
+```
+[source panel.mp4]
+HOST[start:1:02.5, end:1:09]: Welcome, everyone.
+```
+
+Both or neither, and `end` after `start`. A player or an editor uses them to play,
+cut or find the line; a renderer that says lines aloud ignores them.
+
 ## 12. Errors
 
 **Report, don't drop.** A parser reports every problem in a script at once, in

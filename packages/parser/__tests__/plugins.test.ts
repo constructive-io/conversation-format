@@ -110,4 +110,15 @@ describe('plugins', () => {
     const s = parse('@characters\nDAN: { persona: dan }\n---\nDAN: hi\n', { plugins: [] });
     expect(s.items).toHaveLength(1);
   });
+
+  it('places lines in the recording they were written from', () => {
+    const src = '@characters\nHOST: { persona: host }\n---\n[source talk.mp4]\nHOST[start:1:02.5, end:69]: Welcome.\n';
+    const s = parse(src);
+    expect(s.items[0]).toEqual({ type: 'mark', line: 4, kind: 'source', data: { file: 'talk.mp4' } });
+    expect((s.items[1] as any).overrides).toEqual({ start: 62.5, end: 69 });
+    expect((parse(src.replace('start:', 'from:')).items[1] as any).overrides.start).toBe(62.5);
+    expect(() => parse(src.replace('end:69', 'end:60'))).toThrow(/must come after/);
+    expect(() => parse(src.replace(', end:69', ''))).toThrow(/both `start:` and `end:`/);
+    expect(() => parse('[source]\n')).toThrow(/needs the recording/);
+  });
 });
