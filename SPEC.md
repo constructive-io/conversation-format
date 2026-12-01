@@ -328,7 +328,9 @@ HOST[start:1:02.5, end:1:09]: Welcome, everyone.
 ```
 
 Both or neither, and `end` after `start`. A player or an editor uses them to play,
-cut or find the line; a renderer that says lines aloud ignores them.
+cut or find the line; a renderer that says lines aloud ignores them. A `[`, `]` or
+`%` in the file name is written `%5B`, `%5D` or `%25` (`[source take %5B2%5D.mp4]`
+is `take [2].mp4`); no other `%` is read specially.
 
 ## 12. Errors
 
