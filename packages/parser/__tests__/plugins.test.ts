@@ -121,4 +121,9 @@ describe('plugins', () => {
     expect(() => parse(src.replace(', end:69', ''))).toThrow(/both `start:` and `end:`/);
     expect(() => parse('[source]\n')).toThrow(/needs the recording/);
   });
+
+  it('reads a bracket or a percent sign in the recording\'s name', () => {
+    const s = parse('[source take %5B2%5D 100%25 %20.mp4]\n');
+    expect((s.items[0] as any).data.file).toBe('take [2] 100% %20.mp4');
+  });
 });

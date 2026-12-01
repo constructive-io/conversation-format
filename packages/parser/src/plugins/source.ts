@@ -9,7 +9,8 @@ import { time } from '../schema';
  * recording, it starts and ends: `HOST[start:1:02.5, end:1:09]: …` (`from:` is
  * `start:`, as everywhere). A player
  * or an editor uses them to play, cut or find the line in the recording; a
- * renderer that says lines aloud ignores them.
+ * renderer that says lines aloud ignores them. A `[`, `]` or `%` in the file
+ * name is written `%5B`, `%5D` or `%25`; no other `%` is read specially.
  */
 export function source(): ConvPlugin {
   return {
@@ -17,7 +18,7 @@ export function source(): ConvPlugin {
     keys: { line: { start: time(), end: time() } },
     directives: {
       source(args, ctx) {
-        const file = args.trim();
+        const file = args.trim().replace(/%(25|5B|5D)/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
         if (!file) return ctx.error('`[source]` needs the recording, e.g. `[source talk.mp4]`');
         return { file };
       },
