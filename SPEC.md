@@ -361,7 +361,9 @@ cut. There are three ways to place keys, from most to least like a script:
   the line's word timings, or else spreads the line's time across its letters.
   Trimming the line keeps a key with its word.
 - **At seconds into the line.** `zoom:1@0 1.3@2.5 1.1@4` on a line (seconds from
-  where it starts playing, after `in:`), with `ease:` for the moves between.
+  where it starts playing, after `in:`), with `ease:` for the moves between. A
+  key at 0 sets the value there; a first key later than 0 is reached from the
+  value before it with the ease.
 - **From start to end.** `zoom:1→1.3` on a line is a key at its start and one at
   its end: a push-in over the line. `offset:-0.2/0→0.2/0` is a pan. `->` may be
   written for `→`. A plain `zoom:1.3` is one key at the start, held.
@@ -373,7 +375,7 @@ the keys there; inside a mark, `0.1,0` is read as `0.1/0`.
 
 `[frame …]` frames the picture from here on: a size (`9:16`, `1:1`, `4:5`,
 `16:9`, `original`), `follow:WHO` (or `faces`, `group`, `centre`, `wide`, `fit`
-alone), `zoom:`, `x:`, `y:`, `offset:`, `ease:` and `hold:`. Its `zoom:1→1.4`
+alone), `zoom:`, `x:`, `y:`, `offset:`, one `ease:` and `hold:`. Its `zoom:1→1.4`
 moves until the next frame. Inside a line, `<frame zoom:1.6>` punches in at that
 word: a cut, not a move.
 
@@ -419,8 +421,9 @@ The guest pushes in over their line; the host's frame pans left to right; the
 guest's voice comes 0.4 s before their picture, then the frame eases in to 1.25
 at "version" and punches to 1.6 at "never".
 
-**Parsed.** A placed line's keys are gathered on it, in the order they fall, as
-`keys`: `{ "property": "zoom", "value": 1.3, "at": AT, "ease": "in-out" }`,
+**Parsed.** A placed line's keys are gathered on it as `keys`: first those set
+by its own keys, in time order with its end last, then those at its words, in
+word order. Each is `{ "property": "zoom", "value": 1.3, "at": AT, "ease": "in-out" }`,
 where `AT` is `{ "word": N }` (before its Nth word, from 0), `{ "seconds": S }`
 or `{ "end": true }`. The line keys they came from are gone from `overrides`;
 an inline `<key>` also stays among the segments, as a mark with its `at`.

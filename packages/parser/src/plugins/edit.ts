@@ -119,8 +119,8 @@ export function keysOf(key: 'zoom' | 'x' | 'y', text: string, ease: Ease): Frame
   if (timed.length > 1 || text.includes('@')) {
     const keys: FrameKey[] = [];
     for (const [i, part] of timed.entries()) {
-      const [value, at] = part.split('@');
-      if (at === undefined) return `\`${shown}\` — each key is VALUE@SECONDS, e.g. \`${key}:1@0 1.3@2.5\``;
+      const [value, at, ...rest] = part.split('@');
+      if (at === undefined || rest.length) return `\`${shown}\` — each key is VALUE@SECONDS, e.g. \`${key}:1@0 1.3@2.5\``;
       const n = inRange(key, value, shown);
       if (typeof n === 'string') return n;
       const s = seconds(at);
@@ -128,7 +128,8 @@ export function keysOf(key: 'zoom' | 'x' | 'y', text: string, ease: Ease): Frame
       if (keys.length && s <= (keys[keys.length - 1].at as { seconds: number }).seconds) {
         return `\`${shown}\` — keys go in time order: \`@${at}\` comes after an earlier key`;
       }
-      keys.push({ property: key, value: n, at: { seconds: s }, ease: i === 0 ? 'hold' : ease });
+      // A key at the line's start is where its value is set; any later one is reached with the ease.
+      keys.push({ property: key, value: n, at: { seconds: s }, ease: i === 0 && s === 0 ? 'hold' : ease });
     }
     return keys;
   }
@@ -165,9 +166,9 @@ export function offsetKeys(text: string, ease: Ease): FrameKey[] | string {
     const xp: string[] = [];
     const yp: string[] = [];
     for (const part of timed) {
-      const [pair, at] = part.split('@');
+      const [pair, at, ...rest] = part.split('@');
       const found = pairOf(pair);
-      if (!found || at === undefined) return bad;
+      if (!found || at === undefined || rest.length) return bad;
       xp.push(`${found[0]}@${at}`);
       yp.push(`${found[1]}@${at}`);
     }
@@ -187,15 +188,23 @@ export function offsetKeys(text: string, ease: Ease): FrameKey[] | string {
 }
 
 function easeIn(given: string[], ctx: DirectiveContext): Ease {
+  let found: Ease | null = null;
   for (const word of given) {
     const pair = keyed(word);
-    if (pair && pair[0] === 'ease') {
-      if (EASES.includes(pair[1].toLowerCase())) return pair[1].toLowerCase() as Ease;
-      ctx.error(`\`ease:${pair[1]}\` — one of ${EASES.join(', ')}` + ctx.suggest(pair[1].toLowerCase(), EASES));
+    if (!pair || pair[0] !== 'ease') continue;
+    const ease = pair[1].toLowerCase();
+    if (!EASES.includes(ease)) {
+      ctx.error(`\`ease:${pair[1]}\` — one of ${EASES.join(', ')}` + ctx.suggest(ease, EASES));
+    } else if (found !== null) {
+      ctx.error(`\`ease:${pair[1]}\` — one ease to a mark; it is already \`ease:${found}\``);
+    } else {
+      found = ease as Ease;
     }
   }
-  return 'in-out';
+  return found ?? 'in-out';
 }
+
+const isJoin = (name: string) => Object.prototype.hasOwnProperty.call(JOINS, name);
 
 /** A `[frame]`'s zoom, x or y: held, or moved until the next frame. */
 function frameValue(key: string, value: string, ease: Ease, ctx: DirectiveContext): Moving | null {
@@ -247,7 +256,7 @@ function joined(args: string, outer: DirectiveContext, fixed?: string): Record<s
     if (pair && overlap(pair[0], pair[1], ctx, out)) continue;
     const [name, way] = pair ?? [word, undefined];
     const lower = name.toLowerCase();
-    if (kind === null && lower in JOINS) {
+    if (kind === null && isJoin(lower)) {
       kind = lower;
       const ways = JOINS[lower];
       if (way !== undefined) {
@@ -263,7 +272,7 @@ function joined(args: string, outer: DirectiveContext, fixed?: string): Record<s
       }
       continue;
     }
-    if (pair && !(lower in JOINS)) {
+    if (pair && !isJoin(lower)) {
       ctx.error(`\`${pair[0]}:\` isn't a join option — use \`for:\`, \`lead:\` or \`trail:\``);
       continue;
     }
@@ -466,9 +475,12 @@ export function edit(): ConvPlugin {
     },
     finalize(scene, ctx) {
       const names = new Set(Object.keys(scene.characters));
+      const roster = [...names].join(', ') || 'none declared';
       const whoOk = (who: string) => FOLLOWS.includes(who) || names.has(who);
-      const whoHint = (who: string) =>
-        `\`follow:${who}\` — follow a character (${[...names].join(', ') || 'none declared'}) or one of ${FOLLOWS.join(', ')}`;
+      const whoHint = (who: string) => `\`follow:${who}\` — follow a character (${roster}) or one of ${FOLLOWS.join(', ')}`;
+      const add = (to: FrameKey[], more: FrameKey[]) => {
+        for (const k of more) to.push(k);
+      };
       for (const item of scene.items) {
         if (item.type === 'mark') {
           if (item.kind === 'key') ctx.problem(item, 'a key belongs inside a line, before the word it falls at: `HOST: and then <key zoom:1.3> this`');
@@ -486,14 +498,14 @@ export function edit(): ConvPlugin {
           if (typeof o[key] !== 'string') continue;
           const found = keysOf(key, o[key] as string, ease);
           if (typeof found === 'string') ctx.problem(item, found);
-          else keys.push(...found);
+          else add(keys, found);
           delete o[key];
         }
         if (typeof o.offset === 'string') {
           if (keys.some((k) => k.property === 'x' || k.property === 'y')) ctx.problem(item, 'give a line `offset:` or `x:`/`y:`, not both');
           const found = offsetKeys(o.offset, ease);
           if (typeof found === 'string') ctx.problem(item, found);
-          else keys.push(...found);
+          else add(keys, found);
           delete o.offset;
         }
         delete o.ease;
@@ -502,7 +514,10 @@ export function edit(): ConvPlugin {
           keys.push({ property: 'follow', value: o.follow, at: { seconds: 0 }, ease: 'hold' });
           delete o.follow;
         }
-        // Keys pinned to words: each falls before the word its mark stands before.
+        // The line's own keys in time order, its end last (a stable sort keeps zoom, x, y, follow in that order).
+        const when = (k: FrameKey) => ('seconds' in k.at ? k.at.seconds : Infinity);
+        keys.sort((a, b) => (when(a) === when(b) ? 0 : when(a) < when(b) ? -1 : 1));
+        // Then keys pinned to words, in word order: each falls before the word its mark stands before.
         let said = 0;
         for (const segment of line.segments) {
           if (segment.type === 'text') said += segment.text.split(/\s+/).filter(Boolean).length;

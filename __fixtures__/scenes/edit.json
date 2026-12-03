@@ -137,6 +137,22 @@
           "ease": "hold"
         },
         {
+          "property": "y",
+          "value": 0,
+          "at": {
+            "seconds": 0
+          },
+          "ease": "hold"
+        },
+        {
+          "property": "follow",
+          "value": "HOST",
+          "at": {
+            "seconds": 0
+          },
+          "ease": "hold"
+        },
+        {
           "property": "x",
           "value": 0.2,
           "at": {
@@ -148,25 +164,9 @@
           "property": "y",
           "value": 0,
           "at": {
-            "seconds": 0
-          },
-          "ease": "hold"
-        },
-        {
-          "property": "y",
-          "value": 0,
-          "at": {
             "end": true
           },
           "ease": "linear"
-        },
-        {
-          "property": "follow",
-          "value": "HOST",
-          "at": {
-            "seconds": 0
-          },
-          "ease": "hold"
         }
       ]
     },
@@ -338,8 +338,35 @@
       ]
     },
     {
-      "type": "mark",
+      "type": "line",
       "line": 17,
+      "speaker": "HOST",
+      "text": "Closer.",
+      "overrides": {
+        "start": 107,
+        "end": 109
+      },
+      "segments": [
+        {
+          "type": "text",
+          "text": "Closer.",
+          "overrides": {}
+        }
+      ],
+      "keys": [
+        {
+          "property": "zoom",
+          "value": 1.5,
+          "at": {
+            "seconds": 1
+          },
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "type": "mark",
+      "line": 18,
       "kind": "join",
       "data": {
         "kind": "whip",
@@ -349,7 +376,7 @@
     },
     {
       "type": "mark",
-      "line": 18,
+      "line": 19,
       "kind": "recipe",
       "data": {
         "weights": {
@@ -361,7 +388,7 @@
     },
     {
       "type": "mark",
-      "line": 19,
+      "line": 20,
       "kind": "frame",
       "data": {
         "aspect": "1:1",
@@ -377,7 +404,7 @@
     },
     {
       "type": "mark",
-      "line": 20,
+      "line": 21,
       "kind": "captions",
       "data": {
         "style": "off"
@@ -385,7 +412,7 @@
     },
     {
       "type": "line",
-      "line": 21,
+      "line": 22,
       "speaker": "HOST",
       "text": "Fair <frame wide> enough, <key follow:GUEST> I suppose.",
       "overrides": {
@@ -445,7 +472,7 @@
     },
     {
       "type": "mark",
-      "line": 22,
+      "line": 23,
       "kind": "join",
       "data": {
         "kind": "slide",
@@ -455,7 +482,7 @@
     },
     {
       "type": "mark",
-      "line": 23,
+      "line": 24,
       "kind": "join",
       "data": {
         "kind": "circle",

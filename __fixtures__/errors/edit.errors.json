@@ -153,5 +153,20 @@
     "line": 34,
     "text": "HOST[start:10, end:20]: Framed <frame follow:NOBODY> on no one.",
     "message": "`follow:NOBODY` — follow a character (HOST) or one of faces, group, centre, wide, fit"
+  },
+  {
+    "line": 35,
+    "text": "HOST[start:10, end:20, zoom:1@0@2]: A key with two times.",
+    "message": "`zoom:1@0@2` — each key is VALUE@SECONDS, e.g. `zoom:1@0 1.3@2.5`"
+  },
+  {
+    "line": 36,
+    "text": "[frame zoom:1.2 ease:linear ease:bouncy]",
+    "message": "`ease:bouncy` — one of linear, in, out, in-out, hold"
+  },
+  {
+    "line": 37,
+    "text": "[join constructor]",
+    "message": "`constructor` isn't a join — joins: cut, dissolve, fade, dip:black|white, whip:left|right, slide:left|right|up|down, wipe:left|right|up|down, zoom, circle:open|close, radial, blur, pixelize"
   }
 ]

@@ -32,3 +32,6 @@ HOST[start:10, end:20, ease:bouncy]: A strange ease.
 HOST[start:10, end:20]: A key <key zoom:0.5> too wide and <key tilt:3> unknown.
 [join for:0.4]
 HOST[start:10, end:20]: Framed <frame follow:NOBODY> on no one.
+HOST[start:10, end:20, zoom:1@0@2]: A key with two times.
+[frame zoom:1.2 ease:linear ease:bouncy]
+[join constructor]
