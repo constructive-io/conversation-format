@@ -550,10 +550,10 @@ export function edit(): ConvPlugin {
         if ((t.in !== undefined || t.out !== undefined) && first !== undefined && last !== undefined && last <= first) {
           ctx.problem(item, `\`out:\` (${last}) must come after \`in:\` (${first})`);
         }
-        for (const k of keys) {
-          if ('seconds' in k.at && first !== undefined && last !== undefined && k.at.seconds > last - first) {
-            ctx.problem(item, `a key at ${k.at.seconds} s falls after the line ends (it plays ${+(last - first).toFixed(3)} s)`);
-          }
+        // One message for keys past the end, however many there are.
+        const late = keys.find((k) => 'seconds' in k.at && first !== undefined && last !== undefined && k.at.seconds > last - first);
+        if (late && 'seconds' in late.at && first !== undefined && last !== undefined) {
+          ctx.problem(item, `a key at ${late.at.seconds} s falls after the line ends (it plays ${+(last - first).toFixed(3)} s)`);
         }
       }
     },
