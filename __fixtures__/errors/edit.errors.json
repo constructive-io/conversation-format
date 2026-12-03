@@ -1,0 +1,92 @@
+[
+  {
+    "line": 5,
+    "text": "[frame follow:NOBODY]",
+    "message": "`follow:NOBODY` — follow a character (HOST) or one of faces, group, centre, wide, fit"
+  },
+  {
+    "line": 6,
+    "text": "[frame zoom:20]",
+    "message": "`zoom:20` — out of range; use 1 to 8"
+  },
+  {
+    "line": 7,
+    "text": "[frame lens:35]",
+    "message": "`lens:` isn't a frame option — use `follow:`, `zoom:`, `x:`, `y:`, `hold:`"
+  },
+  {
+    "line": 8,
+    "text": "[frame sideways]",
+    "message": "`sideways` — a frame takes a size (9:16, 1:1, 4:5, 16:9, original), one of faces, group, centre, wide, fit, or `follow:WHO`, `zoom:N`, `x:N`, `y:N`, `hold:S`"
+  },
+  {
+    "line": 9,
+    "text": "[join swirl]",
+    "message": "`swirl` isn't a join — joins: cut, dissolve, dip, whip"
+  },
+  {
+    "line": 10,
+    "text": "[join dissolve for:0]",
+    "message": "`for:0` — seconds, above 0 and up to 10"
+  },
+  {
+    "line": 11,
+    "text": "[join cut for:1]",
+    "message": "a cut takes no time: `[cut]` or `[join cut]`"
+  },
+  {
+    "line": 12,
+    "text": "[cut now]",
+    "message": "`[cut]` stands alone; for anything else use `[join dissolve for:0.4]`"
+  },
+  {
+    "line": 13,
+    "text": "[recipe]",
+    "message": "`[recipe]` needs a name or what to look for, e.g. `[recipe conversation]` or `[recipe talking:1 laughing:0.5]`"
+  },
+  {
+    "line": 14,
+    "text": "[recipe talking:12]",
+    "message": "`talking:12` — out of range; use 0 to 10"
+  },
+  {
+    "line": 15,
+    "text": "[captions sparkle]",
+    "message": "`sparkle` isn't a caption style — styles: pop, lines, off"
+  },
+  {
+    "line": 16,
+    "text": "[captions colour:blue]",
+    "message": "`colour:blue` — a colour is six hex digits, e.g. `#01a1ff`"
+  },
+  {
+    "line": 17,
+    "text": "[output 3:2]",
+    "message": "`3:2` isn't a size — sizes: 9:16, 1:1, 4:5, 16:9, original"
+  },
+  {
+    "line": 18,
+    "text": "[output size:1081x1920]",
+    "message": "`size:1081x1920` — two even numbers of pixels, e.g. `size:1080x1920`"
+  },
+  {
+    "line": 19,
+    "text": "HOST[start:10, end:20, in:9]: Trimmed before it starts.",
+    "message": "`in:` (9) is before the line's `start:` (10)"
+  },
+  {
+    "line": 20,
+    "text": "HOST[start:10, end:20, out:25]: Trimmed after it ends.",
+    "message": "`out:` (25) is after the line's `end:` (20)"
+  },
+  {
+    "line": 21,
+    "text": "HOST[in:3]: Trimmed with nothing to trim.",
+    "message": "`in:` and `out:` trim a line placed in a recording: give it `start:` and `end:` too"
+  },
+  {
+    "line": 22,
+    "text": "HOST[start:10, end:20, follow:NOBODY]: Followed by no one.",
+    "message": "`follow:NOBODY` — follow a character (HOST) or one of faces, group, centre, wide, fit"
+  }
+]

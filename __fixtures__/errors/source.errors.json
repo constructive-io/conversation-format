@@ -10,6 +10,11 @@
     "message": "`end:` (8) must come after `start:` (10)"
   },
   {
+    "line": 5,
+    "text": "HOST[start:10, end:8]: Too late.",
+    "message": "`out:` (8) must come after `in:` (10)"
+  },
+  {
     "line": 6,
     "text": "HOST[start:12]: Only a start.",
     "message": "a line placed in a recording needs both `start:` and `end:`"

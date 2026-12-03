@@ -1,0 +1,22 @@
+@characters
+HOST: { persona: host }
+---
+[source panel.mp4]
+[frame follow:NOBODY]
+[frame zoom:20]
+[frame lens:35]
+[frame sideways]
+[join swirl]
+[join dissolve for:0]
+[join cut for:1]
+[cut now]
+[recipe]
+[recipe talking:12]
+[captions sparkle]
+[captions colour:blue]
+[output 3:2]
+[output size:1081x1920]
+HOST[start:10, end:20, in:9]: Trimmed before it starts.
+HOST[start:10, end:20, out:25]: Trimmed after it ends.
+HOST[in:3]: Trimmed with nothing to trim.
+HOST[start:10, end:20, follow:NOBODY]: Followed by no one.

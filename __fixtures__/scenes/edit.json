@@ -1,0 +1,217 @@
+{
+  "characters": {
+    "HOST": {
+      "persona": "host"
+    },
+    "GUEST": {
+      "persona": "guest"
+    }
+  },
+  "sounds": {},
+  "tracks": {},
+  "items": [
+    {
+      "type": "mark",
+      "line": 5,
+      "kind": "source",
+      "data": {
+        "file": "panel.mp4"
+      }
+    },
+    {
+      "type": "mark",
+      "line": 6,
+      "kind": "output",
+      "data": {
+        "aspect": "9:16",
+        "width": 1080,
+        "height": 1920,
+        "loud": -14
+      }
+    },
+    {
+      "type": "mark",
+      "line": 7,
+      "kind": "recipe",
+      "data": {
+        "name": "conversation"
+      }
+    },
+    {
+      "type": "mark",
+      "line": 8,
+      "kind": "captions",
+      "data": {
+        "style": "pop",
+        "font": "Inter Bold",
+        "size": 72,
+        "colour": "#ffffff",
+        "highlight": "#01a1ff"
+      }
+    },
+    {
+      "type": "mark",
+      "line": 9,
+      "kind": "frame",
+      "data": {
+        "follow": "GUEST",
+        "hold": 1.5
+      }
+    },
+    {
+      "type": "line",
+      "line": 10,
+      "speaker": "GUEST",
+      "text": "Postgres was built at Berkeley.",
+      "overrides": {
+        "start": 62.5,
+        "end": 69,
+        "in": 63
+      },
+      "segments": [
+        {
+          "type": "text",
+          "text": "Postgres was built at Berkeley.",
+          "overrides": {}
+        }
+      ]
+    },
+    {
+      "type": "mark",
+      "line": 11,
+      "kind": "join",
+      "data": {
+        "kind": "dissolve",
+        "for": 0.4
+      }
+    },
+    {
+      "type": "line",
+      "line": 12,
+      "speaker": "HOST",
+      "text": "Why does that still matter?",
+      "overrides": {
+        "start": 70,
+        "end": 74.25,
+        "zoom": 1.4,
+        "x": -0.2,
+        "follow": "HOST"
+      },
+      "segments": [
+        {
+          "type": "text",
+          "text": "Why does that still matter?",
+          "overrides": {}
+        }
+      ]
+    },
+    {
+      "type": "mark",
+      "line": 13,
+      "kind": "cut",
+      "data": {
+        "kind": "cut"
+      }
+    },
+    {
+      "type": "line",
+      "line": 14,
+      "speaker": "GUEST",
+      "text": "Because the first version <frame wide> never had a test suite.",
+      "overrides": {
+        "start": 80,
+        "end": 92,
+        "out": 90.5
+      },
+      "segments": [
+        {
+          "type": "text",
+          "text": "Because the first version",
+          "overrides": {}
+        },
+        {
+          "type": "mark",
+          "kind": "frame",
+          "data": {
+            "follow": "wide"
+          }
+        },
+        {
+          "type": "text",
+          "text": "never had a test suite.",
+          "overrides": {}
+        }
+      ]
+    },
+    {
+      "type": "mark",
+      "line": 15,
+      "kind": "recipe",
+      "data": {
+        "weights": {
+          "talking": 1,
+          "laughing": 0.6,
+          "someone pointing at a screen": 0.4
+        }
+      }
+    },
+    {
+      "type": "mark",
+      "line": 16,
+      "kind": "frame",
+      "data": {
+        "aspect": "1:1",
+        "follow": "centre",
+        "zoom": 1.2,
+        "y": 0.1
+      }
+    },
+    {
+      "type": "mark",
+      "line": 17,
+      "kind": "captions",
+      "data": {
+        "style": "off"
+      }
+    },
+    {
+      "type": "line",
+      "line": 18,
+      "speaker": "HOST",
+      "text": "Fair enough.",
+      "overrides": {
+        "start": 95,
+        "end": 99
+      },
+      "segments": [
+        {
+          "type": "text",
+          "text": "Fair enough.",
+          "overrides": {}
+        }
+      ]
+    }
+  ],
+  "problems": [],
+  "index": {
+    "character": {
+      "HOST": {
+        "line": 2
+      },
+      "GUEST": {
+        "line": 3
+      }
+    },
+    "sound": {},
+    "track": {},
+    "speaker": {
+      "GUEST": {
+        "line": 10
+      },
+      "HOST": {
+        "line": 12
+      }
+    },
+    "file": {}
+  }
+}

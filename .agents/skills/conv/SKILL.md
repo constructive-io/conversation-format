@@ -272,6 +272,38 @@ points with a page, a script and a `package.json` are in
 [media-engine-boilerplates](https://github.com/constructive-io/media-engine-boilerplates): a
 deck, a walkthrough, an animation, and a document that is read aloud.
 
+## Cut it
+
+A script written from a recording (`[source FILE]`, lines with `start:` and
+`end:`) is also an edit: its lines play in the order they are written. These
+say how a short is cut from it and shown:
+
+| Mark or key | Does |
+| --- | --- |
+| `in:`, `out:` on a line | trim it, inside its `start:` and `end:` |
+| `[frame 9:16 follow:HOST zoom:1.3 x:-0.2 hold:2]` | how the picture is framed from here; `follow:`, `zoom:`, `x:`, `y:`, `hold:` also go on one line; `[frame wide]` alone |
+| `[cut]`, `[join dissolve for:0.4]` | how the next line follows (`cut`, `dissolve`, `dip`, `whip`) |
+| `[recipe conversation]`, `[recipe talking:1 laughing:0.6 "someone pointing at a screen":0.4]` | what to look for, and how much each counts |
+| `[captions pop]`, `[captions off]` | captions, with `font:`, `size:`, `colour:`, `highlight:` |
+| `[output 9:16 loud:-14]` | what is made |
+
+```
+@characters
+HOST: { persona: host }
+GUEST: { persona: guest }
+---
+[source panel.mp4]
+[output 9:16 loud:-14]
+[captions pop]
+[frame follow:GUEST]
+GUEST[start:1:02.5, end:1:09]: Postgres was built at Berkeley.
+[join dissolve for:0.4]
+HOST[start:70, end:74.25, zoom:1.4]: Why does that still matter?
+```
+
+Constructive Media makes it: `media shorts render short.conv out.mp4`. Change a
+zoom, a line's `in:`, or who the frame follows, and make it again.
+
 ## Before you call a script done
 
 - **Run the check.** `conv check` says `ok` and exits 0. Do not judge a script

@@ -47,7 +47,8 @@ ALICE[whisper, seed:207]: Then we go up {firm: together}.
 * 🎛️ **[Effects](./SPEC.md#10-effects)** — `reverb`, `delay` and `compress` on a character, a line, a span or a track
 * 📍 **[Marks for the screen](./SPEC.md#11-extensions)** — `[slide ID step:N]`, `[speakers faces captions]` and `[video CLIP]` say what a player shows and when; a mark takes no time, and `<slide ID step:N>` puts one in the middle of a line
 * 🎞️ **[Lines placed in a recording](./SPEC.md#114-source)** — `[source talk.mp4]` and `HOST[start:1:02.5, end:1:09]: …` say where each line was said, for a script written from a recording
-* 🧩 **[Plugins](./packages/parser#plugins)** — effects, slides, speakers and video are plugins of the reference parser, and your own can add keys, enum values, tracks and `[directives]`
+* ✂️ **[Edits](./SPEC.md#115-edit)** — a short cut from a recording, as a script: the placed lines are the cut list, and `[frame follow:HOST zoom:1.3]`, `[join dissolve for:0.4]`, `[recipe talking:1 laughing:0.6]`, `[captions pop]` and `[output 9:16]` say how it is cut and shown, so it is changed by editing text
+* 🧩 **[Plugins](./packages/parser#plugins)** — effects, slides, speakers, video and edit are plugins of the reference parser, and your own can add keys, enum values, tracks and `[directives]`
 * 🚨 **[Every problem at once](./SPEC.md#12-errors)** — a parser reports each mistake with its line, what is wrong and how to fix it; nothing is silently ignored or defaulted
 * 📦 **[A reference parser](./packages/parser)** — `@conversation/spec` is TypeScript with no dependencies: `parse(text)` returns [the scene](./SPEC.md#13-the-parsed-scene) as JSON
 * ⌨️ **[A command line](./packages/cli)** — `conv check` reports the problems in every script it is given and exits 1 if there are any; `conv parse` prints the scene as JSON, and `--banks <dir>` says where `@include` looks

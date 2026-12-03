@@ -1,0 +1,18 @@
+@characters
+HOST: { persona: host }
+GUEST: { persona: guest }
+---
+[source panel.mp4]
+[output 9:16 size:1080x1920 loud:-14]
+[recipe conversation]
+[captions pop font:"Inter Bold" size:72 colour:#FFFFFF highlight:#01a1ff]
+[frame follow:GUEST hold:1.5]
+GUEST[start:1:02.5, end:1:09, in:1:03]: Postgres was built at Berkeley.
+[join dissolve for:0.4]
+HOST[start:70, end:74.25, zoom:1.4, x:-0.2, follow:HOST]: Why does that still matter?
+[cut]
+GUEST[start:80, end:92, out:90.5]: Because the first version <frame wide> never had a test suite.
+[recipe talking:1 laughing:0.6 "someone pointing at a screen":0.4]
+[frame 1:1 centre zoom:1.2 y:0.1]
+[captions off]
+HOST[start:95, end:99]: Fair enough.
