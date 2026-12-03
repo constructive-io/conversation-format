@@ -75,7 +75,7 @@ Everything beyond the core grammar is a plugin. The defaults:
 Pass your own alongside them:
 
 ```ts
-import { ConvPlugin, defaultPlugins, edit, effects, num, parse, slides, speakers, str, video } from '@conversation/spec';
+import { ConvPlugin, defaultPlugins, edit, effects, num, parse, slides, source, speakers, str, video } from '@conversation/spec';
 
 const chapters: ConvPlugin = {
   name: 'chapters',
@@ -93,7 +93,7 @@ const chapters: ConvPlugin = {
 parse(text, { plugins: [...defaultPlugins, chapters] });
 
 // configure a default: a renderer with its own reverb presets
-parse(text, { plugins: [effects({ reverbPresets: ['room', 'hall', 'spring'] }), slides(), speakers(), video(), edit()] });
+parse(text, { plugins: [effects({ reverbPresets: ['room', 'hall', 'spring'] }), slides(), source(), speakers(), video(), edit()] });
 ```
 
 A `ConvPlugin` can contribute:

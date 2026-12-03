@@ -225,8 +225,16 @@ function overlap(key: string, value: string, ctx: DirectiveContext, out: Record<
   return true;
 }
 
-function joined(args: string, ctx: DirectiveContext, fixed?: string): Record<string, unknown> | void {
+function joined(args: string, outer: DirectiveContext, fixed?: string): Record<string, unknown> | void {
   const out: Record<string, unknown> = {};
+  let told = false;
+  const ctx: DirectiveContext = {
+    ...outer,
+    error: (message: string) => {
+      told = true;
+      outer.error(message);
+    },
+  };
   let kind: string | null = fixed ?? null;
   for (const word of words(args)) {
     const pair = keyed(word);
@@ -263,9 +271,7 @@ function joined(args: string, ctx: DirectiveContext, fixed?: string): Record<str
       ` — joins: ${Object.entries(JOINS).map(([k, w]) => (w.length ? `${k}:${w.join('|')}` : k)).join(', ')}`);
   }
   if (kind === null) {
-    if (!words(args).length) {
-      ctx.error(`\`[join]\` needs how, e.g. \`[join dissolve for:0.4]\` — joins: ${Object.keys(JOINS).join(', ')}`);
-    }
+    if (!told) ctx.error(`\`[join]\` needs how, e.g. \`[join dissolve for:0.4]\` — joins: ${Object.keys(JOINS).join(', ')}`);
     return;
   }
   if (kind === 'cut') {
@@ -500,6 +506,10 @@ export function edit(): ConvPlugin {
         let said = 0;
         for (const segment of line.segments) {
           if (segment.type === 'text') said += segment.text.split(/\s+/).filter(Boolean).length;
+          if (segment.type === 'mark' && segment.kind === 'frame') {
+            const follow = (segment.data as { follow?: string }).follow;
+            if (follow !== undefined && !whoOk(follow)) ctx.problem(item, whoHint(follow));
+          }
           if (segment.type !== 'mark' || segment.kind !== 'key') continue;
           const at: KeyAt = { word: said };
           segment.data.at = at;

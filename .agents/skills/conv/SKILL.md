@@ -307,8 +307,10 @@ HOST[start:70, end:74.25, offset:-0.2/0->0.2/0]: Why does that still matter?
 GUEST[start:80, end:92]: Because the first <key zoom:1.25> version <key zoom:1.6 ease:hold> never had one.
 ```
 
-Constructive Media makes it: `media shorts render short.conv out.mp4`. Change a
-zoom, a line's `in:`, or who the frame follows, and make it again.
+`conv` only checks it. Making the video is an engine's job: Constructive Media,
+from the release that reads edits, makes it with `media shorts render short.conv
+out.mp4` (its `constructive-media` skill says how to set it up). Change a zoom,
+a line's `in:`, or who the frame follows, and make it again.
 
 ## Before you call a script done
 

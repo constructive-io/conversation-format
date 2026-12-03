@@ -143,5 +143,15 @@
     "line": 32,
     "text": "HOST[start:10, end:20]: A key <key zoom:0.5> too wide and <key tilt:3> unknown.",
     "message": "`tilt:3` — a key sets `follow:`, `zoom:`, `x:`, `y:`, `offset:` (and `ease:`), e.g. `<key zoom:1.25 offset:0.1/0>`"
+  },
+  {
+    "line": 33,
+    "text": "[join for:0.4]",
+    "message": "`[join]` needs how, e.g. `[join dissolve for:0.4]` — joins: cut, dissolve, fade, dip, whip, slide, wipe, zoom, circle, radial, blur, pixelize"
+  },
+  {
+    "line": 34,
+    "text": "HOST[start:10, end:20]: Framed <frame follow:NOBODY> on no one.",
+    "message": "`follow:NOBODY` — follow a character (HOST) or one of faces, group, centre, wide, fit"
   }
 ]
