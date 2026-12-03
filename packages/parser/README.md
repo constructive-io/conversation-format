@@ -68,13 +68,14 @@ Everything beyond the core grammar is a plugin. The defaults:
 |---|---|
 | `effects()` | `reverb`, `reverb-mix`, `delay`, `delay-feedback`, `delay-mix`, `compress` |
 | `slides()` | `[slide ID step:N]`, and `<slide ID step:N>` inside a line |
+| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]`, `[recipe …]`, `[captions …]`, `[output …]` |
 | `speakers()` | `[speakers …]`; `name:` and `title:` on characters |
 | `video()` | the `video` track and `[video CLIP]` |
 
 Pass your own alongside them:
 
 ```ts
-import { ConvPlugin, defaultPlugins, effects, num, parse, slides, speakers, str, video } from '@conversation/spec';
+import { ConvPlugin, defaultPlugins, edit, effects, num, parse, slides, source, speakers, str, video } from '@conversation/spec';
 
 const chapters: ConvPlugin = {
   name: 'chapters',
@@ -92,7 +93,7 @@ const chapters: ConvPlugin = {
 parse(text, { plugins: [...defaultPlugins, chapters] });
 
 // configure a default: a renderer with its own reverb presets
-parse(text, { plugins: [effects({ reverbPresets: ['room', 'hall', 'spring'] }), slides(), speakers(), video()] });
+parse(text, { plugins: [effects({ reverbPresets: ['room', 'hall', 'spring'] }), slides(), source(), speakers(), video(), edit()] });
 ```
 
 A `ConvPlugin` can contribute:

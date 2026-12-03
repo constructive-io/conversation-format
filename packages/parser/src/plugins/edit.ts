@@ -1,0 +1,561 @@
+import { ConvPlugin, DirectiveContext } from '../plugin';
+import { num, oneOf, str, time } from '../schema';
+import { FrameKey, KeyAt, LineItem } from '../types';
+
+/** The sizes a short is made at: tall, square, a little tall, wide, or the recording's own. */
+export const ASPECTS = ['9:16', '1:1', '4:5', '16:9', 'original'];
+/** Who a frame follows when it isn't a character: every face, the group, the middle, the whole picture. */
+export const FOLLOWS = ['faces', 'group', 'centre', 'wide', 'fit'];
+/**
+ * How one line's picture gives way to the next's, and the ways each may go (the first is the default).
+ * A renderer maps each to its own: in ffmpeg, xfade's transitions.
+ */
+export const JOINS: Record<string, string[]> = {
+  cut: [],
+  dissolve: [],
+  fade: [],
+  dip: ['black', 'white'],
+  whip: ['left', 'right'],
+  slide: ['left', 'right', 'up', 'down'],
+  wipe: ['left', 'right', 'up', 'down'],
+  zoom: [],
+  circle: ['open', 'close'],
+  radial: [],
+  blur: [],
+  pixelize: [],
+};
+/** How captions are shown. */
+export const CAPTIONS = ['pop', 'lines', 'off'];
+/** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
+export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
+
+type Ease = FrameKey['ease'];
+const RANGES: Record<string, [number, number]> = { zoom: [1, 8], x: [-1, 1], y: [-1, 1] };
+const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold'];
+const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
+const ARROW = /→|->/;
+
+/** A value held, or moved from one to another: on a `[frame]`, until the next frame. */
+export type Moving = number | { from: number; to: number; ease: string };
+
+/**
+ * Words split on spaces and commas outside quotes, the quotes taken off: `"a b":1` is one word. A comma
+ * between two numbers stays, so a mark's `offset:0.1,0` reads as `offset:0.1/0`.
+ */
+function words(args: string): string[] {
+  const out: string[] = [];
+  let buf = '';
+  let quote: string | null = null;
+  for (const [i, ch] of [...args].entries()) {
+    if (!quote && ch === ',' && /\d$/.test(buf) && /^[-+.\d]/.test(args.slice(i + 1))) {
+      buf += '/';
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) quote = null;
+      else buf += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (/[\s,]/.test(ch)) {
+      if (buf) out.push(buf);
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+
+/** `key:value`, split on the first colon. A size like `9:16` is not a key. */
+function keyed(word: string): [string, string] | null {
+  if (/^\d+:\d+$/.test(word)) return null;
+  const i = word.indexOf(':');
+  if (i <= 0) return null;
+  return [word.slice(0, i), word.slice(i + 1)];
+}
+
+/** A recipe's `"a phrase":0.4`: the weight is after the last colon. */
+function weighted(word: string): [string, string] | null {
+  const i = word.lastIndexOf(':');
+  return i <= 0 ? null : [word.slice(0, i), word.slice(i + 1)];
+}
+
+function number(value: string, min: number, max: number, what: string, ctx: DirectiveContext): number | null {
+  const n = value.trim() === '' ? NaN : Number(value);
+  if (!Number.isFinite(n)) {
+    ctx.error(`\`${what}:${value}\` — ${what} must be a number`);
+    return null;
+  }
+  if (n < min || n > max) {
+    ctx.error(`\`${what}:${value}\` — out of range; use ${min} to ${max}`);
+    return null;
+  }
+  return n;
+}
+
+function seconds(value: string): number {
+  if (value.includes(':')) {
+    return value.split(':').reduce((total, part) => (part.trim() === '' ? NaN : total * 60 + Number(part)), 0);
+  }
+  return value.trim() === '' ? NaN : Number(value);
+}
+
+function inRange(key: string, text: string, shown: string): number | string {
+  const [min, max] = RANGES[key];
+  const n = text.trim() === '' ? NaN : Number(text);
+  if (!Number.isFinite(n)) return `\`${shown}\` — ${key} must be a number`;
+  if (n < min || n > max) return `\`${shown}\` — ${text} is out of range for ${key}; use ${min} to ${max}`;
+  return n;
+}
+
+/**
+ * The keys a line's `zoom:`, `x:` or `y:` sets: `1.3` (held, from its start), `1→1.3` (from its start to
+ * its end), or `1@0 1.3@2.5 1.1@4` (at seconds into it). A message instead, when it is wrong.
+ */
+export function keysOf(key: 'zoom' | 'x' | 'y', text: string, ease: Ease): FrameKey[] | string {
+  const shown = `${key}:${text}`;
+  const timed = text.trim().split(/\s+/);
+  if (timed.length > 1 || text.includes('@')) {
+    const keys: FrameKey[] = [];
+    for (const [i, part] of timed.entries()) {
+      const [value, at, ...rest] = part.split('@');
+      if (at === undefined || rest.length) return `\`${shown}\` — each key is VALUE@SECONDS, e.g. \`${key}:1@0 1.3@2.5\``;
+      const n = inRange(key, value, shown);
+      if (typeof n === 'string') return n;
+      const s = seconds(at);
+      if (!Number.isFinite(s) || s < 0) return `\`${shown}\` — \`@${at}\` must be seconds into the line, 0 or more`;
+      if (keys.length && s <= (keys[keys.length - 1].at as { seconds: number }).seconds) {
+        return `\`${shown}\` — keys go in time order: \`@${at}\` comes after an earlier key`;
+      }
+      // A key at the line's start is where its value is set; any later one is reached with the ease.
+      keys.push({ property: key, value: n, at: { seconds: s }, ease: i === 0 && s === 0 ? 'hold' : ease });
+    }
+    return keys;
+  }
+  const parts = text.split(ARROW).map((p) => p.trim());
+  if (parts.length > 2) return `\`${shown}\` — a move has one start and one end, e.g. \`${key}:1→1.3\``;
+  const values: number[] = [];
+  for (const part of parts) {
+    const n = inRange(key, part, shown);
+    if (typeof n === 'string') return n;
+    values.push(n);
+  }
+  if (values.length === 1) return [{ property: key, value: values[0], at: { seconds: 0 }, ease: 'hold' }];
+  return [
+    { property: key, value: values[0], at: { seconds: 0 }, ease: 'hold' },
+    { property: key, value: values[1], at: { end: true }, ease },
+  ];
+}
+
+/**
+ * `offset:X/Y`, `offset:X/Y→X/Y` or `offset:X/Y@0 X/Y@2.5`: where the frame sits, as keys on x and on y. A
+ * slash between the two, since a comma already parts the keys on a line.
+ */
+export function offsetKeys(text: string, ease: Ease): FrameKey[] | string {
+  const pairOf = (p: string): [string, string] | null => {
+    const two = p.split('/');
+    return two.length === 2 ? [two[0].trim(), two[1].trim()] : null;
+  };
+  const bad = `\`offset:${text}\` — an offset is \`X/Y\`, a pan like \`offset:-0.2/0→0.2/0\`, or keys like ` +
+    '`offset:0/0@0 0.2/0@3` (a slash, since a comma parts the keys)';
+  const timed = text.trim().split(/\s+/);
+  let xs: string;
+  let ys: string;
+  if (timed.length > 1 || text.includes('@')) {
+    const xp: string[] = [];
+    const yp: string[] = [];
+    for (const part of timed) {
+      const [pair, at, ...rest] = part.split('@');
+      const found = pairOf(pair);
+      if (!found || at === undefined || rest.length) return bad;
+      xp.push(`${found[0]}@${at}`);
+      yp.push(`${found[1]}@${at}`);
+    }
+    xs = xp.join(' ');
+    ys = yp.join(' ');
+  } else {
+    const parts = text.split(ARROW).map((p) => pairOf(p.trim()));
+    if (parts.some((p) => !p) || parts.length > 2) return bad;
+    xs = parts.map((p) => p![0]).join('→');
+    ys = parts.map((p) => p![1]).join('→');
+  }
+  const x = keysOf('x', xs, ease);
+  if (typeof x === 'string') return x.replace(/`x:[^`]*`/, `\`offset:${text}\``);
+  const y = keysOf('y', ys, ease);
+  if (typeof y === 'string') return y.replace(/`y:[^`]*`/, `\`offset:${text}\``);
+  return [...x, ...y];
+}
+
+function easeIn(given: string[], ctx: DirectiveContext): Ease {
+  let found: Ease | null = null;
+  for (const word of given) {
+    const pair = keyed(word);
+    if (!pair || pair[0] !== 'ease') continue;
+    const ease = pair[1].toLowerCase();
+    if (!EASES.includes(ease)) {
+      ctx.error(`\`ease:${pair[1]}\` — one of ${EASES.join(', ')}` + ctx.suggest(ease, EASES));
+    } else if (found !== null) {
+      ctx.error(`\`ease:${pair[1]}\` — one ease to a mark; it is already \`ease:${found}\``);
+    } else {
+      found = ease as Ease;
+    }
+  }
+  return found ?? 'in-out';
+}
+
+const isJoin = (name: string) => Object.prototype.hasOwnProperty.call(JOINS, name);
+
+/** A `[frame]`'s zoom, x or y: held, or moved until the next frame. */
+function frameValue(key: string, value: string, ease: Ease, ctx: DirectiveContext): Moving | null {
+  const parts = value.split(ARROW).map((p) => p.trim());
+  if (parts.length > 2) {
+    ctx.error(`\`${key}:${value}\` — a move has one start and one end, e.g. \`${key}:1→1.3\``);
+    return null;
+  }
+  const values: number[] = [];
+  for (const part of parts) {
+    const n = inRange(key, part, `${key}:${value}`);
+    if (typeof n === 'string') {
+      ctx.error(n);
+      return null;
+    }
+    values.push(n);
+  }
+  return values.length === 1 ? values[0] : { from: values[0], to: values[1], ease };
+}
+
+/** `lead:S` and `trail:S`, for a J-cut or an L-cut: how far the sound runs ahead of, or past, the cut. */
+function overlap(key: string, value: string, ctx: DirectiveContext, out: Record<string, unknown>): boolean {
+  if (key !== 'lead' && key !== 'trail') return false;
+  const s = seconds(value);
+  if (!Number.isFinite(s) || s <= 0 || s > 5) ctx.error(`\`${key}:${value}\` — seconds, above 0 and up to 5`);
+  else out[key] = s;
+  return true;
+}
+
+function joined(args: string, outer: DirectiveContext, fixed?: string): Record<string, unknown> | void {
+  const out: Record<string, unknown> = {};
+  let told = false;
+  const ctx: DirectiveContext = {
+    ...outer,
+    error: (message: string) => {
+      told = true;
+      outer.error(message);
+    },
+  };
+  let kind: string | null = fixed ?? null;
+  for (const word of words(args)) {
+    const pair = keyed(word);
+    if (pair && pair[0] === 'for') {
+      const s = seconds(pair[1]);
+      if (!Number.isFinite(s) || s <= 0 || s > 10) ctx.error(`\`for:${pair[1]}\` — seconds, above 0 and up to 10`);
+      else out.for = s;
+      continue;
+    }
+    if (pair && overlap(pair[0], pair[1], ctx, out)) continue;
+    const [name, way] = pair ?? [word, undefined];
+    const lower = name.toLowerCase();
+    if (kind === null && isJoin(lower)) {
+      kind = lower;
+      const ways = JOINS[lower];
+      if (way !== undefined) {
+        if (!ways.includes(way.toLowerCase())) {
+          ctx.error(ways.length
+            ? `\`${word}\` — a ${lower} goes ${ways.join(', ')}`
+            : `\`${word}\` — a ${lower} has no way to go; write \`${lower}\``);
+        } else {
+          out.way = way.toLowerCase();
+        }
+      } else if (ways.length) {
+        out.way = ways[0];
+      }
+      continue;
+    }
+    if (pair && !isJoin(lower)) {
+      ctx.error(`\`${pair[0]}:\` isn't a join option — use \`for:\`, \`lead:\` or \`trail:\``);
+      continue;
+    }
+    ctx.error(`\`${word}\` isn't a join` + ctx.suggest(lower, Object.keys(JOINS)) +
+      ` — joins: ${Object.entries(JOINS).map(([k, w]) => (w.length ? `${k}:${w.join('|')}` : k)).join(', ')}`);
+  }
+  if (kind === null) {
+    if (!told) ctx.error(`\`[join]\` needs how, e.g. \`[join dissolve for:0.4]\` — joins: ${Object.keys(JOINS).join(', ')}`);
+    return;
+  }
+  if (kind === 'cut') {
+    if (out.for !== undefined) ctx.error('a cut takes no time: `[cut]`, or `[cut lead:0.4]` for the sound to come first');
+    delete out.for;
+    return { kind, ...out };
+  }
+  return { kind, ...out, for: out.for ?? 0.5 };
+}
+
+/**
+ * Cutting a recording, as a script: the lines placed in it (`[source FILE]`, `start:`, `end:`) are the
+ * cut list, in the order they are written, and these say how each is shown. See SPEC §11.5.
+ */
+export function edit(): ConvPlugin {
+  return {
+    name: 'edit',
+    keys: {
+      line: {
+        in: time(),
+        out: time(),
+        follow: str(),
+        zoom: str(),
+        x: str(),
+        y: str(),
+        offset: str(),
+        ease: oneOf(...EASES),
+        hold: num(0, 60),
+      },
+    },
+    directives: {
+      frame(args, ctx) {
+        const out: Record<string, unknown> = {};
+        const given = words(args);
+        const ease = easeIn(given, ctx);
+        for (const word of given) {
+          const pair = keyed(word);
+          if (pair) {
+            const [key, value] = pair;
+            if (!FRAME_KEYS.includes(key)) {
+              ctx.error(`\`${key}:\` isn't a frame option` + ctx.suggest(key, FRAME_KEYS) +
+                ` — use ${FRAME_KEYS.map((k) => `\`${k}:\``).join(', ')}`);
+            } else if (key === 'follow') {
+              out.follow = value;
+            } else if (key === 'hold') {
+              const n = number(value, 0, 60, 'hold', ctx);
+              if (n !== null) out.hold = n;
+            } else if (key === 'offset') {
+              const parts = value.split(ARROW).map((p) => p.split('/'));
+              if (parts.length > 2 || parts.some((p) => p.length !== 2)) {
+                ctx.error(`\`offset:${value}\` — an offset is \`X/Y\`, or a pan like \`offset:-0.2/0→0.2/0\``);
+              } else {
+                const x = frameValue('x', parts.map((p) => p[0]).join('→'), ease, ctx);
+                const y = frameValue('y', parts.map((p) => p[1]).join('→'), ease, ctx);
+                if (x !== null) out.x = x;
+                if (y !== null) out.y = y;
+              }
+            } else if (key !== 'ease') {
+              const v = frameValue(key, value, ease, ctx);
+              if (v !== null) out[key] = v;
+            }
+          } else if (ASPECTS.includes(word.toLowerCase()) && !('aspect' in out)) {
+            out.aspect = word.toLowerCase();
+          } else if (/^\d+:\d+$/.test(word)) {
+            ctx.error(`\`${word}\` isn't a size — sizes: ${ASPECTS.join(', ')}`);
+          } else if (FOLLOWS.includes(word.toLowerCase()) && !('follow' in out)) {
+            out.follow = word.toLowerCase();
+          } else {
+            ctx.error(`\`${word}\` — a frame takes a size (${ASPECTS.join(', ')}), one of ${FOLLOWS.join(', ')}, ` +
+              'or `follow:WHO`, `zoom:N` (`zoom:1→1.3` to move), `offset:X/Y`, `x:N`, `y:N`, `ease:`, `hold:S`');
+          }
+        }
+        if (!given.length) {
+          ctx.error('`[frame]` needs how to frame, e.g. `[frame 9:16 follow:HOST]`, `[frame wide]` or `[frame zoom:1.4]`');
+        }
+        return out;
+      },
+      key(args, ctx) {
+        const given = words(args);
+        const ease = easeIn(given, ctx);
+        const keys: Array<Omit<FrameKey, 'at'>> = [];
+        for (const word of given) {
+          const pair = keyed(word);
+          if (!pair || !KEY_KEYS.includes(pair[0])) {
+            ctx.error(`\`${word}\` — a key sets ${KEY_KEYS.filter((k) => k !== 'ease').map((k) => `\`${k}:\``).join(', ')} ` +
+              '(and `ease:`), e.g. `<key zoom:1.25 offset:0.1/0>`' + (pair ? ctx.suggest(pair[0], KEY_KEYS) : ''));
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'ease') continue;
+          if (key === 'follow') {
+            keys.push({ property: 'follow', value, ease: 'hold' });
+          } else if (key === 'offset') {
+            const found = value.split('/');
+            if (found.length !== 2 || ARROW.test(value)) {
+              ctx.error(`\`offset:${value}\` — a key's offset is one \`X/Y\`; the move comes from the keys around it`);
+              continue;
+            }
+            for (const [axis, text] of [['x', found[0]], ['y', found[1]]] as const) {
+              const n = inRange(axis, text, `offset:${value}`);
+              if (typeof n === 'string') ctx.error(n);
+              else keys.push({ property: axis, value: n, ease });
+            }
+          } else {
+            const n = inRange(key, value, `${key}:${value}`);
+            if (typeof n === 'string') ctx.error(n);
+            else keys.push({ property: key as FrameKey['property'], value: n, ease });
+          }
+        }
+        if (!given.length) ctx.error('`<key>` needs what it sets, e.g. `<key zoom:1.25>`');
+        return { keys };
+      },
+      cut(args, ctx) {
+        return joined(args, ctx, 'cut');
+      },
+      join(args, ctx) {
+        return joined(args, ctx);
+      },
+      recipe(args, ctx) {
+        const given = words(args);
+        if (!given.length) {
+          ctx.error('`[recipe]` needs a name or what to look for, e.g. `[recipe conversation]` or `[recipe talking:1 laughing:0.5]`');
+          return;
+        }
+        const weights: Record<string, number> = {};
+        let name: string | null = null;
+        for (const word of given) {
+          const pair = weighted(word);
+          if (!pair) {
+            if (name === null && /^[a-z0-9][a-z0-9_-]*$/.test(word) && given.length === 1) name = word;
+            else ctx.error(`\`${word}\` — a recipe is a name alone (\`[recipe conversation]\`) or signals with weights (\`talking:1\`, \`"a phrase":0.5\`)`);
+            continue;
+          }
+          const weight = number(pair[1], 0, 10, pair[0], ctx);
+          if (weight !== null) weights[pair[0]] = weight;
+        }
+        return name !== null ? { name } : { weights };
+      },
+      captions(args, ctx) {
+        const out: Record<string, unknown> = {};
+        for (const word of words(args)) {
+          const pair = keyed(word);
+          if (!pair) {
+            if (CAPTIONS.includes(word.toLowerCase()) && !('style' in out)) out.style = word.toLowerCase();
+            else ctx.error(`\`${word}\` isn't a caption style` + ctx.suggest(word.toLowerCase(), CAPTIONS) + ` — styles: ${CAPTIONS.join(', ')}`);
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'font') out.font = value;
+          else if (key === 'size') {
+            const n = number(value, 8, 400, 'size', ctx);
+            if (n !== null) out.size = n;
+          } else if (key === 'colour' || key === 'color' || key === 'highlight') {
+            if (!/^#?[0-9a-f]{6}$/i.test(value)) ctx.error(`\`${key}:${value}\` — a colour is six hex digits, e.g. \`#01a1ff\``);
+            else out[key === 'highlight' ? 'highlight' : 'colour'] = '#' + value.replace('#', '').toLowerCase();
+          } else {
+            ctx.error(`\`${key}:\` isn't a caption option` + ctx.suggest(key, ['font', 'size', 'colour', 'highlight']) +
+              ' — use `font:`, `size:`, `colour:`, `highlight:`');
+          }
+        }
+        if (!words(args).length) ctx.error(`\`[captions]\` needs a style or options — styles: ${CAPTIONS.join(', ')}`);
+        return out;
+      },
+      output(args, ctx) {
+        const out: Record<string, unknown> = {};
+        for (const word of words(args)) {
+          const pair = keyed(word);
+          if (!pair) {
+            if (ASPECTS.includes(word.toLowerCase()) && !('aspect' in out)) out.aspect = word.toLowerCase();
+            else ctx.error(`\`${word}\` isn't a size — sizes: ${ASPECTS.join(', ')}`);
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'size') {
+            const found = /^(\d+)x(\d+)$/i.exec(value);
+            if (!found || Number(found[1]) % 2 || Number(found[2]) % 2) {
+              ctx.error(`\`size:${value}\` — two even numbers of pixels, e.g. \`size:1080x1920\``);
+            } else {
+              out.width = Number(found[1]);
+              out.height = Number(found[2]);
+            }
+          } else if (key === 'loud') {
+            const n = number(value, -40, -5, 'loud', ctx);
+            if (n !== null) out.loud = n;
+          } else {
+            ctx.error(`\`${key}:\` isn't an output option` + ctx.suggest(key, ['size', 'loud']) + ' — use `size:WxH` and `loud:LUFS`');
+          }
+        }
+        if (!words(args).length) ctx.error('`[output]` needs what to make, e.g. `[output 9:16 loud:-14]`');
+        return out;
+      },
+    },
+    finalize(scene, ctx) {
+      const names = new Set(Object.keys(scene.characters));
+      const roster = [...names].join(', ') || 'none declared';
+      const whoOk = (who: string) => FOLLOWS.includes(who) || names.has(who);
+      const whoHint = (who: string) => `\`follow:${who}\` — follow a character (${roster}) or one of ${FOLLOWS.join(', ')}`;
+      const add = (to: FrameKey[], more: FrameKey[]) => {
+        for (const k of more) to.push(k);
+      };
+      for (const item of scene.items) {
+        if (item.type === 'mark') {
+          if (item.kind === 'key') ctx.problem(item, 'a key belongs inside a line, before the word it falls at: `HOST: and then <key zoom:1.3> this`');
+          const follow = (item.data as { follow?: string }).follow;
+          if (item.kind === 'frame' && follow !== undefined && !whoOk(follow)) ctx.problem(item, whoHint(follow));
+          continue;
+        }
+        if (item.type !== 'line') continue;
+        const line = item as LineItem;
+        const o = line.overrides as Record<string, unknown>;
+        const ease = ((o.ease as string | undefined) ?? 'in-out') as Ease;
+        const keys: FrameKey[] = [];
+        // A line's own keys: held, moved from start to end, or pinned to seconds into it.
+        for (const key of ['zoom', 'x', 'y'] as const) {
+          if (typeof o[key] !== 'string') continue;
+          const found = keysOf(key, o[key] as string, ease);
+          if (typeof found === 'string') ctx.problem(item, found);
+          else add(keys, found);
+          delete o[key];
+        }
+        if (typeof o.offset === 'string') {
+          if (keys.some((k) => k.property === 'x' || k.property === 'y')) ctx.problem(item, 'give a line `offset:` or `x:`/`y:`, not both');
+          const found = offsetKeys(o.offset, ease);
+          if (typeof found === 'string') ctx.problem(item, found);
+          else add(keys, found);
+          delete o.offset;
+        }
+        delete o.ease;
+        if (typeof o.follow === 'string') {
+          if (!whoOk(o.follow)) ctx.problem(item, whoHint(o.follow));
+          keys.push({ property: 'follow', value: o.follow, at: { seconds: 0 }, ease: 'hold' });
+          delete o.follow;
+        }
+        // The line's own keys in time order, its end last (a stable sort keeps zoom, x, y, follow in that order).
+        const when = (k: FrameKey) => ('seconds' in k.at ? k.at.seconds : Infinity);
+        keys.sort((a, b) => (when(a) === when(b) ? 0 : when(a) < when(b) ? -1 : 1));
+        // Then keys pinned to words, in word order: each falls before the word its mark stands before.
+        let said = 0;
+        for (const segment of line.segments) {
+          if (segment.type === 'text') said += segment.text.split(/\s+/).filter(Boolean).length;
+          if (segment.type === 'mark' && segment.kind === 'frame') {
+            const follow = (segment.data as { follow?: string }).follow;
+            if (follow !== undefined && !whoOk(follow)) ctx.problem(item, whoHint(follow));
+          }
+          if (segment.type !== 'mark' || segment.kind !== 'key') continue;
+          const at: KeyAt = { word: said };
+          segment.data.at = at;
+          for (const k of (segment.data.keys as Array<Omit<FrameKey, 'at'>>) ?? []) {
+            if (k.property === 'follow' && !whoOk(String(k.value))) ctx.problem(item, whoHint(String(k.value)));
+            keys.push({ property: k.property, value: k.value, at, ease: k.ease });
+          }
+        }
+        if (keys.length) line.keys = keys;
+        const t = o as { start?: number; end?: number; in?: number; out?: number };
+        if ((t.in !== undefined || t.out !== undefined) && (t.start === undefined || t.end === undefined)) {
+          ctx.problem(item, '`in:` and `out:` trim a line placed in a recording: give it `start:` and `end:` too');
+          continue;
+        }
+        const first = t.in ?? t.start;
+        const last = t.out ?? t.end;
+        if (t.in !== undefined && t.start !== undefined && t.in < t.start) {
+          ctx.problem(item, `\`in:\` (${t.in}) is before the line's \`start:\` (${t.start})`);
+        }
+        if (t.out !== undefined && t.end !== undefined && t.out > t.end) {
+          ctx.problem(item, `\`out:\` (${t.out}) is after the line's \`end:\` (${t.end})`);
+        }
+        if ((t.in !== undefined || t.out !== undefined) && first !== undefined && last !== undefined && last <= first) {
+          ctx.problem(item, `\`out:\` (${last}) must come after \`in:\` (${first})`);
+        }
+        // One message for keys past the end, however many there are.
+        const late = keys.find((k) => 'seconds' in k.at && first !== undefined && last !== undefined && k.at.seconds > last - first);
+        if (late && 'seconds' in late.at && first !== undefined && last !== undefined) {
+          ctx.problem(item, `a key at ${late.at.seconds} s falls after the line ends (it plays ${+(last - first).toFixed(3)} s)`);
+        }
+      }
+    },
+  };
+}

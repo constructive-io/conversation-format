@@ -272,6 +272,46 @@ points with a page, a script and a `package.json` are in
 [media-engine-boilerplates](https://github.com/constructive-io/media-engine-boilerplates): a
 deck, a walkthrough, an animation, and a document that is read aloud.
 
+## Cut it
+
+A script written from a recording (`[source FILE]`, lines with `start:` and
+`end:`) is also an edit: its lines play in the order they are written. These
+say how a short is cut from it and shown:
+
+| Mark or key | Does |
+| --- | --- |
+| `in:`, `out:` on a line | trim it, inside its `start:` and `end:` |
+| `follow:`, `zoom:`, `offset:X/Y` on a line | frame it: who to stay on, how close, where |
+| `zoom:1→1.3`, `offset:-0.2/0→0.2/0` | push in or pan over the line; `ease:linear\|in\|out\|in-out\|hold` |
+| `zoom:1@0 1.3@2.5` | keys at seconds into the line |
+| `<key zoom:1.25>` inside a line | a key at that word; `ease:hold` (or `<frame zoom:1.6>`) punches in |
+| `[frame 9:16 follow:HOST zoom:1.3]` | framing from here on; `[frame wide]` alone |
+| `[cut]`, `[join dissolve for:0.4]` | how the next line follows: `dissolve`, `fade`, `dip:white`, `whip:left`, `slide:up`, `wipe:left`, `zoom`, `circle:open`, `radial`, `blur`, `pixelize` |
+| `[cut lead:0.4]`, `[join dissolve trail:0.3]` | J-cut (sound first) and L-cut (sound runs over) |
+| `[recipe conversation]`, `[recipe talking:1 "someone pointing at a screen":0.4]` | what to look for, and how much each counts |
+| `[captions pop]`, `[output 9:16 loud:-14]` | captions; what is made |
+
+```
+@characters
+HOST: { persona: host }
+GUEST: { persona: guest }
+---
+[source panel.mp4]
+[output 9:16 loud:-14]
+[captions pop]
+[frame follow:GUEST]
+GUEST[start:1:02.5, end:1:09, zoom:1->1.3]: Postgres was built at Berkeley.
+[join dissolve for:0.4]
+HOST[start:70, end:74.25, offset:-0.2/0->0.2/0]: Why does that still matter?
+[cut lead:0.4]
+GUEST[start:80, end:92]: Because the first <key zoom:1.25> version <key zoom:1.6 ease:hold> never had one.
+```
+
+`conv` only checks it. Making the video is an engine's job: Constructive Media,
+from the release that reads edits, makes it with `media shorts render short.conv
+out.mp4` (its `constructive-media` skill says how to set it up). Change a zoom,
+a line's `in:`, or who the frame follows, and make it again.
+
 ## Before you call a script done
 
 - **Run the check.** `conv check` says `ok` and exits 0. Do not judge a script

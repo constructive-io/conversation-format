@@ -9,7 +9,25 @@ export {
   TrackRule,
   TrackRuleContext,
 } from './plugin';
-export { defaultPlugins, effects, EffectsOptions, slides, SPEAKER_WIDGETS, speakers, video } from './plugins';
+export {
+  ASPECTS,
+  CAPTIONS,
+  defaultPlugins,
+  EASES,
+  edit,
+  effects,
+  EffectsOptions,
+  FOLLOWS,
+  JOINS,
+  keysOf,
+  Moving,
+  offsetKeys,
+  slides,
+  source,
+  SPEAKER_WIDGETS,
+  speakers,
+  video,
+} from './plugins';
 export {
   bool,
   CORE_RESERVED,

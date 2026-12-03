@@ -332,6 +332,112 @@ cut or find the line; a renderer that says lines aloud ignores them. A `[`, `]` 
 `%` in the file name is written `%5B`, `%5D` or `%25` (`[source take %5B2%5D.mp4]`
 is `take [2].mp4`); no other `%` is read specially.
 
+### 11.5 Edit
+
+For cutting a recording into something shorter, as a script. The lines placed in
+a recording (§11.4) are the cut list: they play in the order they are written,
+each from its `start:` to its `end:`. The rest says how each is cut and shown,
+so a short is changed by editing text and made again.
+
+**Trims.** `in:` and `out:` (times in the recording) trim a placed line, inside
+its `start:` and `end:`, `out:` after `in:`.
+
+**Framing.** Four properties frame the picture:
+
+| Property | Value |
+|---|---|
+| `follow` | who the frame stays on: a character, or `faces`, `group`, `centre`, `wide`, `fit` |
+| `zoom` | 1…8: how close; 1 is as wide as the size allows |
+| `x`, `y` | −1…1: where the frame sits in the room it has, left to right and top to bottom. `offset:X/Y` sets both |
+
+They are set by keys. A key gives a property a value at a moment, and says how
+it is reached from that property's last key: `linear`, `in`, `out`, `in-out`
+(the default) or `hold`, which jumps to it, a cut rather than a move. A value
+holds until the property's next key, across lines. A `follow` key is always a
+cut. There are three ways to place keys, from most to least like a script:
+
+- **At a word.** `<key zoom:1.25 offset:0.1/0 ease:in-out>` inside a line falls
+  where the words have reached, before the next word. A renderer times it from
+  the line's word timings, or else spreads the line's time across its letters.
+  Trimming the line keeps a key with its word.
+- **At seconds into the line.** `zoom:1@0 1.3@2.5 1.1@4` on a line (seconds from
+  where it starts playing, after `in:`), with `ease:` for the moves between. A
+  key at 0 sets the value there; a first key later than 0 is reached from the
+  value before it with the ease.
+- **From start to end.** `zoom:1→1.3` on a line is a key at its start and one at
+  its end: a push-in over the line. `offset:-0.2/0→0.2/0` is a pan. `->` may be
+  written for `→`. A plain `zoom:1.3` is one key at the start, held.
+
+On a line, `follow:`, `zoom:`, `x:`, `y:`, `offset:` and `ease:` place keys this
+way, and `hold:` (0…60 seconds) is how long a followed frame stays put before it
+may move. On a line, `offset:` takes a slash (`-0.2/0`), since a comma separates
+the keys there; inside a mark, `0.1,0` is read as `0.1/0`.
+
+`[frame …]` frames the picture from here on: a size (`9:16`, `1:1`, `4:5`,
+`16:9`, `original`), `follow:WHO` (or `faces`, `group`, `centre`, `wide`, `fit`
+alone), `zoom:`, `x:`, `y:`, `offset:`, one `ease:` and `hold:`. Its `zoom:1→1.4`
+moves until the next frame. Inside a line, `<frame zoom:1.6>` punches in at that
+word: a cut, not a move.
+
+**Joins.** How the next line's picture follows the last:
+
+| Mark | Join |
+|---|---|
+| `[cut]`, `[join cut]` | a cut (also what happens when nothing is said) |
+| `[join dissolve for:0.4]` | `dissolve`, `fade`, `zoom`, `radial`, `blur`, `pixelize` |
+| `[join dip:white]` | `dip:black` (the default) or `dip:white` |
+| `[join whip:right]` | a quick blurred push, `whip:left` or `whip:right` |
+| `[join slide:up]`, `[join wipe:left]` | `left`, `right`, `up`, `down` |
+| `[join circle:open]` | `circle:open` or `circle:close` |
+
+A join other than a cut takes `for:` seconds (0.5 unless given, up to 10). Any
+join, a cut too, takes `lead:S` (a J-cut: the next line's sound starts S
+seconds before its picture) or `trail:S` (an L-cut: this line's sound runs S
+seconds over the next picture), up to 5. `transition` is a track (§6), so the
+mark is `join`. A renderer maps each join to its own: in ffmpeg, `xfade`'s
+transitions.
+
+**What to look for, captions, output.**
+
+| Mark | Does |
+|---|---|
+| `[recipe NAME]`, `[recipe SIGNAL:WEIGHT …]` | what to look for in the picture and the sound, and how much each counts, 0…10: a renderer's named signals (`talking`, `laughing`, …) or words in quotes (`"someone pointing at a screen":0.4`) |
+| `[captions …]` | `pop`, `lines` or `off`, with `font:`, `size:` (8…400), `colour:` and `highlight:` (`#rrggbb`) |
+| `[output …]` | what is made: a size, `size:WxH` (even numbers), `loud:` (−40…−5 LUFS) |
+
+```
+[source panel.mp4]
+[output 9:16 loud:-14]
+[captions pop]
+[frame follow:GUEST]
+GUEST[start:1:02.5, end:1:09, in:1:03, zoom:1→1.3]: Postgres was built at Berkeley.
+[join dissolve for:0.4]
+HOST[start:70, end:74.25, offset:-0.2/0→0.2/0, ease:linear]: Why does that still matter?
+[cut lead:0.4]
+GUEST[start:80, end:92]: Because the first <key zoom:1.25> version <key zoom:1.6 ease:hold> never had a test suite.
+```
+
+The guest pushes in over their line; the host's frame pans left to right; the
+guest's voice comes 0.4 s before their picture, then the frame eases in to 1.25
+at "version" and punches to 1.6 at "never".
+
+**Parsed.** A placed line's keys are gathered on it as `keys`: first those set
+by its own keys, in time order with its end last, then those at its words, in
+word order. Each is `{ "property": "zoom", "value": 1.3, "at": AT, "ease": "in-out" }`,
+where `AT` is `{ "word": N }` (before its Nth word, from 0), `{ "seconds": S }`
+or `{ "end": true }`. The line keys they came from are gone from `overrides`;
+an inline `<key>` also stays among the segments, as a mark with its `at`.
+`[frame]` is a mark with only what was given, a move as
+`{ "from": 1.2, "to": 1.5, "ease": "in-out" }`. A join is
+`{ "kind": "dip", "way": "white", "for": 0.3, "trail": 0.2 }`; a cut has no
+`for`. A recipe is `{ "name": … }` or `{ "weights": { … } }`; captions
+`{ "style", "font", "size", "colour", "highlight" }`; output
+`{ "aspect", "width", "height", "loud" }`.
+
+A `follow:` names a declared character or one of its words, and a key placed by
+seconds falls within the line. What a renderer does to find a character's face,
+and what each signal measures, is its own.
+
 ## 12. Errors
 
 **Report, don't drop.** A parser reports every problem in a script at once, in
