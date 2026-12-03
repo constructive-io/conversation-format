@@ -260,7 +260,7 @@ export function edit(): ConvPlugin {
         if (o.end !== undefined && last !== undefined && last > o.end) {
           ctx.problem(item, `\`out:\` (${last}) is after the line's \`end:\` (${o.end})`);
         }
-        if (first !== undefined && last !== undefined && last <= first) {
+        if ((o.in !== undefined || o.out !== undefined) && first !== undefined && last !== undefined && last <= first) {
           ctx.problem(item, `\`out:\` (${last}) must come after \`in:\` (${first})`);
         }
         if (o.follow !== undefined && !FOLLOWS.includes(o.follow) && !names.has(o.follow)) {
