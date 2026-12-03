@@ -68,7 +68,7 @@ Everything beyond the core grammar is a plugin. The defaults:
 |---|---|
 | `effects()` | `reverb`, `reverb-mix`, `delay`, `delay-feedback`, `delay-mix`, `compress` |
 | `slides()` | `[slide ID step:N]`, and `<slide ID step:N>` inside a line |
-| `edit()` | cutting a recording: `in:`/`out:`, `follow:`, `zoom:`, `x:`, `y:`, `hold:` on lines; `[frame …]`, `[cut]`, `[join …]`, `[recipe …]`, `[captions …]`, `[output …]` |
+| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]`, `[recipe …]`, `[captions …]`, `[output …]` |
 | `speakers()` | `[speakers …]`; `name:` and `title:` on characters |
 | `video()` | the `video` track and `[video CLIP]` |
 

@@ -29,6 +29,20 @@ export interface LineItem extends ItemBase {
   text: string;
   overrides: Config;
   segments: Segment[];
+  /** Framing keys on a line cut from a recording (§11.5), in the order they fall. */
+  keys?: FrameKey[];
+}
+
+/** Where a key falls in a line: before its Nth word (from 0), seconds after it starts playing, or at its end. */
+export type KeyAt = { word: number } | { seconds: number } | { end: true };
+
+/** One key: a framing property, its value from here, where it falls, and how it is reached from the last. */
+export interface FrameKey {
+  property: 'zoom' | 'x' | 'y' | 'follow';
+  value: number | string;
+  at: KeyAt;
+  /** `hold` jumps to it (a cut); the others tween from the last key of the same property. */
+  ease: 'linear' | 'in' | 'out' | 'in-out' | 'hold';
 }
 
 /** `[pause N]` */
