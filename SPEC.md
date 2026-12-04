@@ -435,8 +435,9 @@ from that word) for `for:` seconds, or to the end; `[overlay off]` (or
 side, `top-left`, `top`, `top-right`, `left`, `middle`, `right`,
 `bottom-left`, `bottom`, `bottom-right` (`top-right` unless given), or `X/Y`,
 where its middle goes as shares of the width and height (`at:0.9/0.1`). The file
-is the first word, quoted if it has a space; `[`, `]` and `%` in it are written
-as in `[source]` (§11.4).
+is the first word that is not one of its options (`logo:dark.png` is a file),
+quoted if it has a space; `[`, `]` and `%` in it are written as in `[source]`
+(§11.4).
 
 **Looks.** A show's captions, name cards and overlays are often the same in
 every short, so they can be kept in a file of their own, a **look**, and used

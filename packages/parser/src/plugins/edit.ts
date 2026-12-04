@@ -639,7 +639,8 @@ export function edit(): ConvPlugin {
         const out: Record<string, unknown> = {};
         let file: string | undefined;
         for (const word of words(args)) {
-          const pair = keyed(word);
+          // The picture is the first word that isn't one of the options, a colon in its name or not.
+          const pair = file === undefined && !OVERLAY_KEYS.includes(keyed(word)?.[0] ?? '') ? null : keyed(word);
           if (!pair) {
             if (file === undefined) file = fileName(word);
             else ctx.error(`\`${word}\` — an overlay is one picture, e.g. \`[overlay logo.png at:top-right size:0.12]\`; quote a name with spaces`);
@@ -665,7 +666,7 @@ export function edit(): ConvPlugin {
               ' — use ' + OVERLAY_KEYS.map((k) => `\`${k}:\``).join(', '));
           }
         }
-        if (file === undefined) {
+        if (!file) {
           return ctx.error('`[overlay]` needs a picture, e.g. `[overlay logo.png at:top-right size:0.12]`, or `[overlay off]`');
         }
         if (file.toLowerCase() === 'off') {
