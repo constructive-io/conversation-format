@@ -334,6 +334,7 @@ timeline. `[source take:NAME]` names it, and `start:`/`end:` are in its time
 | `[camera WIDE]`, `camera:TIGHT` on a line | which camera the lines are seen through; `auto` is the engine's choice |
 | `[sound best]` | each line through its speaker's own microphone (the default) |
 | `[sound mix]`, `[sound LAV1]`, `sound:…` on a line | the microphones mixed, or one recording |
+| `[sound mix.wav under:-14]` (not a take) | the lines heard through another file on the recording's timeline (cleaned voices, a stem), its own sound 14 dB under; `[sound best]` is its own again |
 | `HOST: { persona: host, mic: LAV1 }` | the microphone a character wore |
 
 ```

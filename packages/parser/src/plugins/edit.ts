@@ -49,6 +49,7 @@ const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
 const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'box', 'font', 'upper'];
 const OVERLAY_KEYS = ['at', 'size', 'for', 'opacity'];
+const SOUND_KEYS = ['under'];
 /** A grade's knobs, and the values each takes: 1 (or 0) leaves the picture as it is. */
 const GRADE_KNOBS: Record<string, [number, number]> = {
   contrast: [0, 3],
@@ -711,8 +712,31 @@ export function edit(): ConvPlugin {
         return camera === null ? undefined : { camera: camera.toLowerCase() === AUTO ? AUTO : camera };
       },
       sound(args, ctx) {
-        const sound = oneRecording('sound', args, '[sound best]', ctx);
-        return sound === null ? undefined : { sound: SOUNDS.includes(sound.toLowerCase()) ? sound.toLowerCase() : sound };
+        // The recording is the first word that isn't `under:`, a colon in its name or not.
+        const out: Record<string, unknown> = {};
+        const named: string[] = [];
+        for (const word of words(args)) {
+          const pair = !named.length && keyed(word)?.[0] !== 'under' ? null : keyed(word);
+          if (!pair) {
+            named.push(word);
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'under') {
+            const n = number(value, -60, 0, 'under', ctx);
+            if (n !== null) out.under = n;
+          } else {
+            ctx.error(`\`${key}:\` isn't a sound option` + ctx.suggest(key, SOUND_KEYS) + ' — use `under:`');
+          }
+        }
+        if (named.length !== 1 || !fileName(named[0])) {
+          ctx.error(named.length > 1
+            ? `\`[sound ${args.trim()}]\` — one recording at a time, e.g. \`[sound best]\`; quote a label with spaces`
+            : '`[sound]` needs a recording, e.g. `[sound best]`, or a file of sound: `[sound mix.wav under:-14]`');
+          return undefined;
+        }
+        const sound = fileName(named[0]);
+        return { sound: SOUNDS.includes(sound.toLowerCase()) ? sound.toLowerCase() : sound, ...out };
       },
       grade(args, ctx) {
         const out: Record<string, unknown> = {};
@@ -799,9 +823,18 @@ export function edit(): ConvPlugin {
       }
       for (const item of scene.items) {
         if (item.type === 'mark' && item.kind === 'source') take = 'take' in item.data;
-        if (item.type === 'mark' && !take && (item.kind === 'camera' || item.kind === 'sound')) {
-          const data = item.data as { camera?: string; sound?: string };
-          ctx.problem(item, needsTake(`[${item.kind} ${data.camera ?? data.sound}]`));
+        if (item.type === 'mark' && !take && item.kind === 'camera') {
+          ctx.problem(item, needsTake(`[camera ${(item.data as { camera: string }).camera}]`));
+        }
+        // Outside a take, `[sound FILE]` is a file of sound on the recording's timeline, and `[sound best]` the
+        // recording's own sound again; mixing microphones is a take's.
+        if (item.type === 'mark' && item.kind === 'sound') {
+          const data = item.data as { sound: string; under?: number };
+          if (!take && data.sound === 'mix') ctx.problem(item, needsTake('[sound mix]'));
+          else if (data.under !== undefined && (take || SOUNDS.includes(data.sound))) {
+            ctx.problem(item, `\`under:${data.under}\` plays the recording's own sound under a file of sound, as in ` +
+              '`[sound mix.wav under:-14]`' + (take ? '; a take is heard through its own recordings' : ''));
+          }
         }
         if (item.type === 'mark' && !take && item.kind === 'grade' && (item.data as { camera?: string }).camera !== undefined) {
           ctx.problem(item, needsTake(`camera:${(item.data as { camera: string }).camera}`));
