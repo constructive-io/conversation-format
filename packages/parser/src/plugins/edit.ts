@@ -25,7 +25,9 @@ export const JOINS: Record<string, string[]> = {
   pixelize: [],
 };
 /** How captions are shown. */
-export const CAPTIONS = ['pop', 'lines', 'off'];
+export const CAPTIONS = ['pop', 'lines', 'card', 'chip', 'off'];
+/** Where on the picture captions and name cards go, top to bottom, as well as a share of its height. */
+export const PLACES = ['upper', 'middle', 'lower'];
 /** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
 export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
 
@@ -33,6 +35,9 @@ type Ease = FrameKey['ease'];
 const RANGES: Record<string, [number, number]> = { zoom: [1, 8], x: [-1, 1], y: [-1, 1] };
 const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold'];
 const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
+const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
+const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'font', 'upper'];
+const NUMBER = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
 const ARROW = /→|->/;
 
 /** A value held, or moved from one to another: on a `[frame]`, until the next frame. */
@@ -92,6 +97,74 @@ function number(value: string, min: number, max: number, what: string, ctx: Dire
     return null;
   }
   return n;
+}
+
+/** `#rrggbb`, lowercased, or null after saying what is wrong. */
+function colourOf(key: string, value: string, ctx: DirectiveContext): string | null {
+  if (!/^#?[0-9a-f]{6}$/i.test(value)) {
+    ctx.error(`\`${key}:${value}\` — a colour is six hex digits, e.g. \`#01a1ff\``);
+    return null;
+  }
+  return '#' + value.replace('#', '').toLowerCase();
+}
+
+function yesNo(key: string, value: string, ctx: DirectiveContext): boolean | null {
+  if (['yes', 'no'].includes(value.toLowerCase())) return value.toLowerCase() === 'yes';
+  ctx.error(`\`${key}:${value}\` — \`${key}:yes\` or \`${key}:no\``);
+  return null;
+}
+
+/** Where on the picture, top to bottom: `upper`, `middle`, `lower`, or a share of the height, 0…1. */
+function placed(value: string, ctx: DirectiveContext): string | number | null {
+  if (PLACES.includes(value.toLowerCase())) return value.toLowerCase();
+  const n = NUMBER.test(value) ? Number(value) : NaN;
+  if (Number.isFinite(n) && n >= 0 && n <= 1) return n;
+  ctx.error(`\`at:${value}\` — ${PLACES.join(', ')}, or a share of the height from the top, 0 to 1`);
+  return null;
+}
+
+/**
+ * A name card's words, split on spaces outside quotes, each with whether it was quoted (then it is text). A quote
+ * opens only at the start of a word or after an option's colon (`font:"Inter Black"`), so an apostrophe inside a
+ * name (`O'Connor`) is kept as it is. A quoted word ends at its closing quote.
+ */
+function nameWords(args: string): [string, boolean][] {
+  const out: [string, boolean][] = [];
+  let buf = '';
+  let quote: string | null = null;
+  let quoted = false;
+  let started = false;
+  for (const ch of args) {
+    if (quote) {
+      if (ch !== quote) buf += ch;
+      else {
+        quote = null;
+        // A quoted word ends at its closing quote: what follows (`"A | B"|C`) is a word of its own.
+        if (quoted) {
+          out.push([buf, true]);
+          buf = '';
+          quoted = false;
+          started = false;
+        }
+      }
+    } else if ((ch === '"' || ch === "'") && (!buf || buf.endsWith(':'))) {
+      quote = ch;
+      quoted = quoted || !buf;
+      started = true;
+    } else if (/\s/.test(ch) || ch === '|') {
+      // A bar outside quotes is a word of its own, so a quote may open right after it.
+      if (started) out.push([buf, quoted]);
+      if (ch === '|') out.push(['|', false]);
+      buf = '';
+      quoted = false;
+      started = false;
+    } else {
+      buf += ch;
+      started = true;
+    }
+  }
+  if (started) out.push([buf, quoted]);
+  return out;
 }
 
 function seconds(value: string): number {
@@ -425,6 +498,7 @@ export function edit(): ConvPlugin {
           const pair = keyed(word);
           if (!pair) {
             if (CAPTIONS.includes(word.toLowerCase()) && !('style' in out)) out.style = word.toLowerCase();
+            else if (word.toLowerCase() === 'upper' && !('upper' in out)) out.upper = true;
             else ctx.error(`\`${word}\` isn't a caption style` + ctx.suggest(word.toLowerCase(), CAPTIONS) + ` — styles: ${CAPTIONS.join(', ')}`);
             continue;
           }
@@ -433,16 +507,81 @@ export function edit(): ConvPlugin {
           else if (key === 'size') {
             const n = number(value, 8, 400, 'size', ctx);
             if (n !== null) out.size = n;
-          } else if (key === 'colour' || key === 'color' || key === 'highlight') {
-            if (!/^#?[0-9a-f]{6}$/i.test(value)) ctx.error(`\`${key}:${value}\` — a colour is six hex digits, e.g. \`#01a1ff\``);
-            else out[key === 'highlight' ? 'highlight' : 'colour'] = '#' + value.replace('#', '').toLowerCase();
+          } else if (['colour', 'color', 'highlight', 'accent', 'box'].includes(key)) {
+            const colour = colourOf(key, value, ctx);
+            if (colour !== null) out[key === 'color' ? 'colour' : key === 'accent' ? 'highlight' : key] = colour;
+          } else if (key === 'upper') {
+            const yes = yesNo(key, value, ctx);
+            if (yes !== null) out.upper = yes;
+          } else if (key === 'at') {
+            const at = placed(value, ctx);
+            if (at !== null) out.at = at;
+          } else if (key === 'shade') {
+            if (['yes', 'no'].includes(value.toLowerCase())) out.shade = value.toLowerCase() === 'yes';
+            else {
+              const n = NUMBER.test(value) ? Number(value) : NaN;
+              if (!Number.isFinite(n) || n < 0 || n > 1) ctx.error(`\`shade:${value}\` — \`shade:yes\`, \`shade:no\`, or how dark at the bottom, 0 to 1`);
+              else out.shade = n;
+            }
           } else {
-            ctx.error(`\`${key}:\` isn't a caption option` + ctx.suggest(key, ['font', 'size', 'colour', 'highlight']) +
-              ' — use `font:`, `size:`, `colour:`, `highlight:`');
+            ctx.error(`\`${key}:\` isn't a caption option` + ctx.suggest(key, CAPTION_KEYS) +
+              ' — use ' + CAPTION_KEYS.map((k) => `\`${k}:\``).join(', '));
           }
         }
         if (!words(args).length) ctx.error(`\`[captions]\` needs a style or options — styles: ${CAPTIONS.join(', ')}`);
         return out;
+      },
+      name(args, ctx) {
+        const out: Record<string, unknown> = {};
+        // The title and the subtitle: a bar outside quotes parts them; a quoted word is kept whole.
+        const parts: string[][] = [[]];
+        for (const [word, quoted] of nameWords(args)) {
+          const found = quoted ? null : /^([a-z]+):(.+)$/.exec(word);
+          if (!found && !quoted && word.includes(':')) {
+            ctx.error(`\`${word}\` — a word with a colon is a name card option; quote text that has one, e.g. \`[name "Note: draft"]\``);
+            continue;
+          }
+          if (!found) {
+            if (quoted) parts[parts.length - 1].push(word);
+            else {
+              word.split('|').forEach((piece, i) => {
+                if (i) parts.push([]);
+                if (piece) parts[parts.length - 1].push(piece);
+              });
+            }
+            continue;
+          }
+          const [, key, value] = found;
+          if (key === 'for') {
+            const s = seconds(value);
+            if (!Number.isFinite(s) || s <= 0 || s > 60) ctx.error(`\`for:${value}\` — seconds, above 0 and up to 60`);
+            else out.for = s;
+          } else if (['accent', 'colour', 'color'].includes(key)) {
+            const colour = colourOf(key, value, ctx);
+            if (colour !== null) out[key === 'color' ? 'colour' : key] = colour;
+          } else if (key === 'at') {
+            const at = placed(value, ctx);
+            if (at !== null) out.at = at;
+          } else if (key === 'font') {
+            out.font = value;
+          } else if (key === 'upper') {
+            const yes = yesNo(key, value, ctx);
+            if (yes !== null) out.upper = yes;
+          } else {
+            ctx.error(`\`${key}:\` isn't a name card option` + ctx.suggest(key, NAME_KEYS) +
+              ' — use ' + NAME_KEYS.map((k) => `\`${k}:\``).join(', '));
+          }
+        }
+        const [title, subtitle, ...more] = parts.map((p) => p.join(' ').trim());
+        if (more.length) {
+          ctx.error('a name card is a title and one subtitle: `[name TITLE | SUBTITLE]`');
+          return;
+        }
+        if (!title) {
+          ctx.error('`[name]` needs a title, e.g. `[name Jo Example | Host for:3]`');
+          return;
+        }
+        return { title, ...(subtitle ? { subtitle } : {}), ...out };
       },
       output(args, ctx) {
         const out: Record<string, unknown> = {};

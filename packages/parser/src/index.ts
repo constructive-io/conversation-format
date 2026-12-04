@@ -22,6 +22,7 @@ export {
   keysOf,
   Moving,
   offsetKeys,
+  PLACES,
   slides,
   source,
   SPEAKER_WIDGETS,

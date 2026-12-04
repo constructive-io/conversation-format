@@ -397,18 +397,40 @@ seconds over the next picture), up to 5. `transition` is a track (§6), so the
 mark is `join`. A renderer maps each join to its own: in ffmpeg, `xfade`'s
 transitions.
 
-**What to look for, captions, output.**
+**What to look for, captions, name cards, output.**
 
 | Mark | Does |
 |---|---|
 | `[recipe NAME]`, `[recipe SIGNAL:WEIGHT …]` | what to look for in the picture and the sound, and how much each counts, 0…10: a renderer's named signals (`talking`, `laughing`, …) or words in quotes (`"someone pointing at a screen":0.4`) |
-| `[captions …]` | `pop`, `lines` or `off`, with `font:`, `size:` (8…400), `colour:` and `highlight:` (`#rrggbb`) |
+| `[captions …]` | a style: `pop`, `lines`, `card`, `chip` or `off`; and `font:`, `size:` (8…400), `colour:`, `accent:` (or `highlight:`), `box:` (`#rrggbb`), `upper` (or `upper:yes`, `upper:no`), `at:` and `shade:` |
+| `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:`, `colour:`, `font:`, `upper:yes\|no` |
 | `[output …]` | what is made: a size, `size:WxH` (even numbers), `loud:` (−40…−5 LUFS) |
+
+The caption styles: `pop` shows a few words at a time, the one being said in the
+accent; `lines` is subtitles, a sentence or so at a time; `card` is a few words
+on a solid box (`box:`) with a block of the accent behind it, the word being
+said in the accent; `chip` is a few words with the one being said on a chip of
+the accent. `upper` (or `upper:yes`) puts the words in capitals and `upper:no`
+keeps them as written; on a name card `upper:no` keeps its title and subtitle
+as written. `at:` is where on the picture, top to bottom (`at:upper` is a
+place, not capitals): `upper`, `middle`,
+`lower`, or a share of the height from the top, 0…1. `shade:` darkens the
+bottom of the picture behind the captions so light words read on a light
+background: `yes`, `no`, or how dark, 0…1. What each looks like, and its
+defaults, is the renderer's.
+
+A name card shows from where its mark is written (`<name …>` inside a line:
+from that word) for `for:` seconds. A bar outside quotes parts the title from
+the subtitle. A word with a colon that is not one of its options is an error;
+quote text that needs one, or a bar: `[name "Note: draft"]`, `[name "A | B"]`.
+A quote opens a word, or an option's value after its colon (`font:"Inter
+Black"`); an apostrophe inside a word is kept (`O'Connor`).
 
 ```
 [source panel.mp4]
 [output 9:16 loud:-14]
-[captions pop]
+[captions card accent:#e4572e]
+[name Jo Example | Guest, Example Labs for:3]
 [frame follow:GUEST]
 GUEST[start:1:02.5, end:1:09, in:1:03, zoom:1→1.3]: Postgres was built at Berkeley.
 [join dissolve for:0.4]
@@ -417,7 +439,8 @@ HOST[start:70, end:74.25, offset:-0.2/0→0.2/0, ease:linear]: Why does that sti
 GUEST[start:80, end:92]: Because the first <key zoom:1.25> version <key zoom:1.6 ease:hold> never had a test suite.
 ```
 
-The guest pushes in over their line; the host's frame pans left to right; the
+The guest's name card shows for the first three seconds, and the captions are
+a few words at a time on a box. The guest pushes in over their line; the host's frame pans left to right; the
 guest's voice comes 0.4 s before their picture, then the frame eases in to 1.25
 at "version" and punches to 1.6 at "never".
 
@@ -431,7 +454,10 @@ an inline `<key>` also stays among the segments, as a mark with its `at`.
 `{ "from": 1.2, "to": 1.5, "ease": "in-out" }`. A join is
 `{ "kind": "dip", "way": "white", "for": 0.3, "trail": 0.2 }`; a cut has no
 `for`. A recipe is `{ "name": … }` or `{ "weights": { … } }`; captions
-`{ "style", "font", "size", "colour", "highlight" }`; output
+`{ "style", "font", "size", "colour", "highlight", "box", "upper", "at", "shade" }`
+(`accent:` is kept as `highlight`, `color:` as `colour`; `at` is a word or a
+number, `shade` true, false or a number); a name card
+`{ "title", "subtitle", "for", "at", "accent", "colour", "font", "upper" }`; output
 `{ "aspect", "width", "height", "loud" }`.
 
 A `follow:` names a declared character or one of its words, and a key placed by
