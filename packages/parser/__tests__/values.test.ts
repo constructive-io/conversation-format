@@ -16,6 +16,11 @@ describe('values', () => {
     expect(s.tracks.room).toEqual({ duck_under: ['dialogue', 'music'], loop: true });
   });
 
+  it('reads a sign before a clock time as the whole time\'s', () => {
+    const s = scene('[source take:t]\nDAN[start:-1:02.5, end:-0:30]: Before the primary.\nDAN[start:+1:00, end:+1:05]: x\n');
+    expect(s.items.slice(1).map((i) => (i as any).overrides)).toEqual([{ start: -62.5, end: -30 }, { start: 60, end: 65 }]);
+  });
+
   it('reads at: as flow, offset or absolute', () => {
     const s = scene('[BED]\n[BED at:+2]\n[BED at:18.5]\n');
     expect(s.items.map((i) => (i as any).overrides.at)).toEqual([

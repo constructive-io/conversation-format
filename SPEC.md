@@ -193,7 +193,8 @@ spaces. A bareword is a flag (`hold`, `loop`, `noloop`).
 
 Positions are relative by default so that editing a script never silently
 moves every later cue. A **time** is seconds (`15`, `2.5`) or `m:ss` (`0:15`,
-`1:02.5`).
+`1:02.5`). A sign before it is the whole time's: `-1:02` is 62 seconds before
+zero.
 
 ## 7. Tracks
 
@@ -332,6 +333,10 @@ cut or find the line; a renderer that says lines aloud ignores them. A `[`, `]` 
 `%` in the file name is written `%5B`, `%5D` or `%25` (`[source take %5B2%5D.mp4]`
 is `take [2].mp4`); no other `%` is read specially.
 
+`[source take:NAME]` names a take instead, several recordings of one moment
+(§11.5): `{ "take": "panel-01" }`. A file whose name starts with `take:` is
+written `[source ./take:1.mp4]`.
+
 ### 11.5 Edit
 
 For cutting a recording into something shorter, as a script. The lines placed in
@@ -396,6 +401,53 @@ seconds before its picture) or `trail:S` (an L-cut: this line's sound runs S
 seconds over the next picture), up to 5. `transition` is a track (§6), so the
 mark is `join`. A renderer maps each join to its own: in ffmpeg, `xfade`'s
 transitions.
+
+**A take.** A moment is often recorded by several devices at once: cameras on
+a panel, a microphone on each guest, a feed from the sound desk. A renderer may
+know them as one **take**, each recording placed on the timeline of one of
+them, the take's primary. `[source take:NAME]` cuts from the take called NAME,
+and then a line's `start:` and `end:` are in take time: the primary's own, so a
+moment before the primary started is before zero (`start:-62.5`). Two more
+things say what each line is seen and heard through:
+
+| Mark or key | Does |
+|---|---|
+| `[camera LABEL]` | the lines after it are seen through this recording of the take; `[camera auto]` (the default) leaves it to the renderer |
+| `camera:LABEL` on a line | that line's camera, `auto` too |
+| `[sound best]` | each line heard through its speaker's own microphone (the default) |
+| `[sound mix]` | through the take's microphones mixed, the speaker's up and the rest down |
+| `[sound LABEL]` | every line after it heard through this one recording |
+| `sound:…` on a line | that line's sound, one of the three |
+| `mic:LABEL` on a character | the microphone the character wore |
+
+A LABEL names one recording of the take, as the renderer knows them (a label,
+a file name), with `[`, `]` and `%` in it written as in `[source]`. In a mark,
+one with a space is quoted (`[camera "CAM 2"]`); on a line, where nothing is
+quoted, a label is one word. `best` and `mix` are words, any other is a label. The marks are
+`{ "camera": "CAM2" }` and `{ "sound": "best" }`, and `auto`, `best` and `mix`
+are kept in lower case. A camera and a sound are set between lines or on one,
+not at a word, and only after `[source take:…]`: anywhere else they are
+errors. Which recordings a take has is the renderer's to know, so a label it
+lacks is the renderer's error, as is a line no camera of the take recorded.
+
+```
+@characters
+HOST:  { persona: host, mic: LAV1 }
+GUEST: { persona: guest, mic: LAV2 }
+---
+[source take:panel-01]
+[output 9:16]
+[camera WIDE]
+HOST[start:12:04.5, end:12:09]: So what changed?
+GUEST[start:12:09.2, end:12:21, camera:TIGHT]: We stopped shipping on Fridays.
+[sound mix]
+HOST[start:12:21, end:12:24]: And it stuck?
+```
+
+The host is seen through the wide camera and heard through their own
+microphone; the guest's line is seen close; the last line is heard through the
+microphones mixed. Which microphone is a character's when no `mic:` says, and
+which camera `auto` picks, are the renderer's.
 
 **What to look for, captions, name cards, overlays, looks, output.**
 
@@ -493,7 +545,8 @@ an inline `<key>` also stays among the segments, as a mark with its `at`.
 number, `shade` true, false or a number); a name card
 `{ "title", "subtitle", "for", "at", "accent", "colour", "font", "upper" }`, and
 `[names]` the same without the title; an overlay `{ "file", "at", "size", "for", "opacity" }`
-(`at` a word or `{ "x", "y" }`), or `{ "off": true }`; a look `{ "file" }`; output
+(`at` a word or `{ "x", "y" }`), or `{ "off": true }`; a look `{ "file" }`; a camera `{ "camera" }` and a
+sound `{ "sound" }`; output
 `{ "aspect", "width", "height", "loud" }`.
 
 A `follow:` names a declared character or one of its words, and a key placed by

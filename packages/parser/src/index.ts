@@ -11,6 +11,7 @@ export {
 } from './plugin';
 export {
   ASPECTS,
+  AUTO,
   CAPTIONS,
   CORNERS,
   defaultPlugins,
@@ -26,6 +27,7 @@ export {
   offsetKeys,
   PLACES,
   slides,
+  SOUNDS,
   source,
   SPEAKER_WIDGETS,
   speakers,
