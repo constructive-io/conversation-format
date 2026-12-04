@@ -458,7 +458,8 @@ which camera `auto` picks, are the renderer's.
 | `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:` (its bar), `colour:` (its words), `box:` (the bar set off behind it), `font:`, `upper:yes\|no` |
 | `[names …]` | how the name cards after it look: the same options as `[name]`, and no title |
 | `[overlay FILE …]` | a picture laid over the short (a logo, a mark), from here; with `at:`, `size:` (a share of the picture's width, above 0 and up to 1), `for:` (seconds; to the end unless given) and `opacity:` (0…1). `[overlay off]` ends the overlays showing |
-| `[look FILE]` | a look: a file of `[captions]`, `[names]` and `[overlay]` marks, read as if written here |
+| `[look FILE]` | a look: a file of `[captions]`, `[names]`, `[overlay]` and `[grade]` marks, read as if written here |
+| `[grade …]` | the picture's colour from here: `log`, `lut:FILE`, `contrast:`, `saturation:`, `brightness:`, `warmth:`; `[grade off]` ends it |
 | `[output …]` | what is made: a size, `size:WxH` (even numbers), `loud:` (−40…−5 LUFS) |
 
 The caption styles: `pop` shows a few words at a time, the one being said in the
@@ -491,11 +492,26 @@ is the first word that is not one of its options (`logo:dark.png` is a file),
 quoted if it has a space; `[`, `]` and `%` in it are written as in `[source]`
 (§11.4).
 
+**Grades.** `[grade …]` sets the colour of the picture of the lines after
+it. `log` turns footage shot flat, in a camera's log profile, into a picture
+for a screen: the renderer's own curve, the same for every camera.
+`lut:FILE` runs it through a LUT, a `.cube` file, found as an overlay's
+picture is. Then `contrast:` and `saturation:` (0…3, 1 leaves them),
+`brightness:` and `warmth:` (−1…1, 0 leaves them, warmth from blue to
+orange). A later `[grade]` changes what it names and keeps the rest;
+`[grade off]` ends it. With `camera:LABEL`, after `[source take:…]`, it is
+one camera's grade, over the rest for the lines seen through it:
+`[grade log camera:WIDE]`, or `[grade off camera:SCREEN]` for a camera that
+needs none. A line's `grade:` is its own: `off`, `log`, or a LUT file
+(`grade:looks/warm.cube`). Parsed: `{ "log": true, "lut", "contrast",
+"saturation", "brightness", "warmth", "camera" }`, or `{ "off": true }`. A
+grade is set between lines or on one, not at a word.
+
 **Looks.** A show's captions, name cards and overlays are often the same in
 every short, so they can be kept in a file of their own, a **look**, and used
 with one mark: `[look looks/show.look]`. A look is text in this format holding
-only marks, one to a line, with `#` comments: `[captions …]`, `[names …]` and
-`[overlay …]`. Its marks are read as if written where the `[look]` is, so a
+only marks, one to a line, with `#` comments: `[captions …]`, `[names …]`,
+`[overlay …]` and `[grade …]`. Its marks are read as if written where the `[look]` is, so a
 mark written after it wins: `[captions chip]` after a look changes the style
 and keeps the look's colours, `[name … accent:#2a6fdb]` changes one card, and
 `[overlay off]` ends the look's overlays. A file named in a look (`font:`, an
@@ -503,7 +519,7 @@ overlay's picture) is found from the look's folder, as one named in a script is
 from the script's. `[look]` and `[names]` go between lines, not inside one.
 Reading the look is the renderer's, as `@include` is the host's (§8): it says
 which file and line is wrong, and a look holding a line, another `[look]` or a
-mark other than these three is an error.
+mark other than these four is an error.
 
 ```
 # looks/show.look

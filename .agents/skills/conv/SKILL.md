@@ -293,7 +293,8 @@ say how a short is cut from it and shown:
 | `[name Jo Example \| Host for:3 at:upper]` | a name card from here, for `for:` seconds; `accent:`, `colour:`, `font:`, `upper:no` |
 | `[names for:3 at:0.07 accent:#e4572e]` | how the name cards after it look: `[name]`'s options, no title |
 | `[overlay logo.png at:top-right size:0.12]` | a picture over the short, from here; `for:`, `opacity:`, `at:0.9/0.1`; `[overlay off]` ends it, `<overlay …>` starts one at a word |
-| `[look looks/show.look]` | a look kept in a file: its `[captions]`, `[names]` and `[overlay]` marks, as if written here; marks after it win |
+| `[look looks/show.look]` | a look kept in a file: its `[captions]`, `[names]`, `[overlay]` and `[grade]` marks, as if written here; marks after it win |
+| `[grade log saturation:1.1]`, `[grade lut:looks/show.cube]` | the picture's colour from here: `log` for flat log footage, a `.cube` LUT, `contrast:`, `saturation:`, `brightness:`, `warmth:`; `camera:WIDE` for one camera of a take; `grade:off` on a line; `[grade off]` |
 | `[output 9:16 loud:-14]` | what is made |
 
 ```
