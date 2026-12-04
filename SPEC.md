@@ -403,7 +403,7 @@ transitions.
 |---|---|
 | `[recipe NAME]`, `[recipe SIGNAL:WEIGHT …]` | what to look for in the picture and the sound, and how much each counts, 0…10: a renderer's named signals (`talking`, `laughing`, …) or words in quotes (`"someone pointing at a screen":0.4`) |
 | `[captions …]` | a style: `pop`, `lines`, `card`, `chip` or `off`; and `font:`, `size:` (8…400), `colour:`, `accent:` (or `highlight:`), `box:` (`#rrggbb`), `upper` (or `upper:yes`, `upper:no`), `at:` and `shade:` |
-| `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:`, `colour:`, `font:`, `upper:yes\|no` |
+| `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:` (its bar), `colour:` (its words), `box:` (the bar set off behind it), `font:`, `upper:yes\|no` |
 | `[names …]` | how the name cards after it look: the same options as `[name]`, and no title |
 | `[overlay FILE …]` | a picture laid over the short (a logo, a mark), from here; with `at:`, `size:` (a share of the picture's width, above 0 and up to 1), `for:` (seconds; to the end unless given) and `opacity:` (0…1). `[overlay off]` ends the overlays showing |
 | `[look FILE]` | a look: a file of `[captions]`, `[names]` and `[overlay]` marks, read as if written here |

@@ -40,7 +40,7 @@ const RANGES: Record<string, [number, number]> = { zoom: [1, 8], x: [-1, 1], y: 
 const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold'];
 const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
-const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'font', 'upper'];
+const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'box', 'font', 'upper'];
 const OVERLAY_KEYS = ['at', 'size', 'for', 'opacity'];
 const NUMBER = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
 const ARROW = /→|->/;
@@ -172,13 +172,13 @@ function nameWords(args: string): [string, boolean][] {
   return out;
 }
 
-/** One of a name card's options (`for:`, `at:`, `accent:`, `colour:`, `font:`, `upper:`), into `out`. */
+/** One of a name card's options (`for:`, `at:`, `accent:`, `colour:`, `box:`, `font:`, `upper:`), into `out`. */
 function nameOption(key: string, value: string, out: Record<string, unknown>, ctx: DirectiveContext): void {
   if (key === 'for') {
     const s = seconds(value);
     if (!Number.isFinite(s) || s <= 0 || s > 60) ctx.error(`\`for:${value}\` — seconds, above 0 and up to 60`);
     else out.for = s;
-  } else if (['accent', 'colour', 'color'].includes(key)) {
+  } else if (['accent', 'colour', 'color', 'box'].includes(key)) {
     const colour = colourOf(key, value, ctx);
     if (colour !== null) out[key === 'color' ? 'colour' : key] = colour;
   } else if (key === 'at') {
