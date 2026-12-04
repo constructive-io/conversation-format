@@ -11,6 +11,10 @@ import { time } from '../schema';
  * or an editor uses them to play, cut or find the line in the recording; a
  * renderer that says lines aloud ignores them. A `[`, `]` or `%` in the file
  * name is written `%5B`, `%5D` or `%25`; no other `%` is read specially.
+ *
+ * `[source take:NAME]` cuts from a take instead, several recordings of one moment on one timeline: a mark
+ * `{ "take": "panel-01" }`, and `start:` and `end:` are in the take's time (§11.5). A file whose name starts
+ * with `take:` is written `./take:…`.
  */
 export function source(): ConvPlugin {
   return {
@@ -20,6 +24,12 @@ export function source(): ConvPlugin {
       source(args, ctx) {
         const file = args.trim().replace(/%(25|5B|5D)/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
         if (!file) return ctx.error('`[source]` needs the recording, e.g. `[source talk.mp4]`');
+        // A take: several recordings of one moment, cameras and microphones, on one timeline (§11.5).
+        if (/^take:/i.test(file)) {
+          const take = file.slice(5).trim();
+          if (!take) return ctx.error('`[source take:]` needs the take\'s name, e.g. `[source take:panel-01]`');
+          return { take };
+        }
         return { file };
       },
     },

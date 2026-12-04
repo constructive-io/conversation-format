@@ -32,6 +32,13 @@ export const PLACES = ['upper', 'middle', 'lower'];
 export const CORNERS = ['top-left', 'top', 'top-right', 'left', 'middle', 'right', 'bottom-left', 'bottom', 'bottom-right'];
 /** The marks a look file holds. */
 export const LOOK_MARKS = ['captions', 'names', 'overlay'];
+/**
+ * How the lines of a take are heard, as well as through one recording of it by its label: each through its
+ * speaker's own microphone, or the take's microphones mixed to follow whoever speaks.
+ */
+export const SOUNDS = ['best', 'mix'];
+/** The camera a renderer chooses, which is what a take's lines are seen through until a camera is named. */
+export const AUTO = 'auto';
 /** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
 export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
 
@@ -208,6 +215,16 @@ function overlayAt(value: string, ctx: DirectiveContext): string | { x: number; 
   if (two.length === 2 && [x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)) return { x, y };
   ctx.error(`\`at:${value}\` — ${CORNERS.join(', ')}, or \`X/Y\`, shares of the width and height, 0 to 1` +
     ctx.suggest(value.toLowerCase(), CORNERS));
+  return null;
+}
+
+/** The one recording a `[camera]` or `[sound]` names, or null after saying what is wrong. */
+function oneRecording(mark: string, args: string, example: string, ctx: DirectiveContext): string | null {
+  const given = words(args);
+  if (given.length === 1 && fileName(given[0])) return fileName(given[0]);
+  ctx.error(given.length > 1
+    ? `\`[${mark} ${args.trim()}]\` — one recording at a time, e.g. \`${example}\`; quote a label with spaces`
+    : `\`[${mark}]\` needs a recording of the take, e.g. \`${example}\``);
   return null;
 }
 
@@ -426,7 +443,10 @@ export function edit(): ConvPlugin {
         offset: str(),
         ease: oneOf(...EASES),
         hold: num(0, 60),
+        camera: str(),
+        sound: str(),
       },
+      character: { mic: str() },
     },
     directives: {
       frame(args, ctx) {
@@ -675,6 +695,14 @@ export function edit(): ConvPlugin {
         }
         return { file, ...out };
       },
+      camera(args, ctx) {
+        const camera = oneRecording('camera', args, '[camera CAM2]', ctx);
+        return camera === null ? undefined : { camera: camera.toLowerCase() === AUTO ? AUTO : camera };
+      },
+      sound(args, ctx) {
+        const sound = oneRecording('sound', args, '[sound best]', ctx);
+        return sound === null ? undefined : { sound: SOUNDS.includes(sound.toLowerCase()) ? sound.toLowerCase() : sound };
+      },
       output(args, ctx) {
         const out: Record<string, unknown> = {};
         for (const word of words(args)) {
@@ -712,7 +740,42 @@ export function edit(): ConvPlugin {
       const add = (to: FrameKey[], more: FrameKey[]) => {
         for (const k of more) to.push(k);
       };
+      // Cameras and microphones are a take's: they are named after `[source take:NAME]`.
+      let take = false;
+      const needsTake = (said: string) =>
+        `\`${said}\` — cameras and microphones are recordings of a take: cut from one first, \`[source take:NAME]\``;
+      // A character's microphone is a label like any other: `[`, `]` and `%` written as in `[source]`.
+      for (const character of Object.values(scene.characters) as Array<{ mic?: unknown }>) {
+        if (typeof character.mic === 'string') character.mic = fileName(character.mic);
+      }
       for (const item of scene.items) {
+        if (item.type === 'mark' && item.kind === 'source') take = 'take' in item.data;
+        if (item.type === 'mark' && !take && (item.kind === 'camera' || item.kind === 'sound')) {
+          const data = item.data as { camera?: string; sound?: string };
+          ctx.problem(item, needsTake(`[${item.kind} ${data.camera ?? data.sound}]`));
+        }
+        if (item.type === 'line') {
+          const o = item.overrides as { camera?: string; sound?: string };
+          // A label on a line is one word, with `[`, `]` and `%` written as in `[source]`.
+          if (typeof o.camera === 'string') o.camera = o.camera.toLowerCase() === AUTO ? AUTO : fileName(o.camera);
+          if (typeof o.sound === 'string') {
+            o.sound = SOUNDS.includes(o.sound.toLowerCase()) ? o.sound.toLowerCase() : fileName(o.sound);
+          }
+          for (const key of ['camera', 'sound'] as const) {
+            if (!take && o[key] !== undefined) ctx.problem(item, needsTake(`${key}:${o[key]}`));
+            else if (typeof o[key] === 'string' && /\s/.test(o[key] as string)) {
+              const label = o[key] as string;
+              ctx.problem(item, `\`${key}:${label}\` — a label on a line is one word: quote it in a mark ` +
+                `(\`[${key} "${label}"]\`), or write a pattern that fits it (\`${key}:${label.replace(/\s+/g, '.')}\`)`);
+            }
+          }
+          for (const segment of item.segments) {
+            if (segment.type === 'mark' && (segment.kind === 'camera' || segment.kind === 'sound')) {
+              ctx.problem(item, `a ${segment.kind} is set between lines (\`[${segment.kind} …]\`) or on a line ` +
+                `(\`${segment.kind}:…\`), not at a word`);
+            }
+          }
+        }
         if (item.type === 'mark') {
           if (item.kind === 'key') ctx.problem(item, 'a key belongs inside a line, before the word it falls at: `HOST: and then <key zoom:1.3> this`');
           const follow = (item.data as { follow?: string }).follow;

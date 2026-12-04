@@ -323,6 +323,31 @@ read from its folder:
 [overlay logo.png at:top-right size:0.12 opacity:0.9]
 ```
 
+A short can be cut from a whole shoot instead of one file: a **take**, several
+cameras and microphones of one moment that the engine has placed on one
+timeline. `[source take:NAME]` names it, and `start:`/`end:` are in its time
+(before zero is allowed: `start:-62.5`).
+
+| Mark or key | Does |
+| --- | --- |
+| `[camera WIDE]`, `camera:TIGHT` on a line | which camera the lines are seen through; `auto` is the engine's choice |
+| `[sound best]` | each line through its speaker's own microphone (the default) |
+| `[sound mix]`, `[sound LAV1]`, `sound:…` on a line | the microphones mixed, or one recording |
+| `HOST: { persona: host, mic: LAV1 }` | the microphone a character wore |
+
+```
+@characters
+HOST: { persona: host, mic: LAV1 }
+GUEST: { persona: guest, mic: LAV2 }
+---
+[source take:panel-01]
+[camera WIDE]
+HOST[start:12:04.5, end:12:09]: So what changed?
+GUEST[start:12:09.2, end:12:21, camera:TIGHT]: We stopped shipping on Fridays.
+```
+
+`conv` checks the marks; which labels a take has is the engine's to say.
+
 Then `[look ../looks/show.look]` at the top of a short, before the marks it
 should give way to. `conv check` checks a script's `[look]` mark, not the file
 it names; the renderer reads that and says which line of it is wrong.

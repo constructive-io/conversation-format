@@ -101,6 +101,8 @@ export function seconds(v: string): number {
   const s = String(v).trim();
   if (!s) return NaN;
   if (s.includes(':')) {
+    // A sign is the whole time's: `-1:02` is 62 seconds before zero, not -58.
+    if (/^[+-]/.test(s)) return /^[+-]/.test(s.slice(1).trim()) ? NaN : (s[0] === '-' ? -1 : 1) * seconds(s.slice(1));
     return s.split(':').reduce((total, part) => {
       return part.trim() === '' ? NaN : total * 60 + Number(part);
     }, 0);
