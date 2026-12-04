@@ -421,6 +421,25 @@ seconds over the next picture), up to 5. `transition` is a track (§6), so the
 mark is `join`. A renderer maps each join to its own: in ffmpeg, `xfade`'s
 transitions.
 
+**Settling.** A recording made of slides often fades into each one as a line
+starts, so a short that cuts to that line opens on the slide before it
+dissolving away. Any join, a cut too, takes `settle`: the next line's picture
+holds its first settled frame (the first after the picture stops changing)
+from the line's start until then, while its sound and its words play as they
+are. `settle:S` holds the frame for S seconds (above 0, up to 3) instead of
+looking for it. On a line, `settle:` is `auto` (the same as `settle` on a
+join), `no`, or seconds, and wins over the join before it; it is how the first
+line, with no join before it, settles. The mark is
+`{ "kind": "cut", "settle": "auto" }` (or a number); the line keeps
+`settle: "auto"`, `"no"` or a number. How a renderer finds the settled frame,
+and how far into the line it looks, is its own.
+
+```
+HOST[start:9:15.66, end:9:24.68, settle:auto]: Six years ago, they asked what it was.
+[cut settle]
+HOST[start:10:13.83, end:10:18.89]: That is why we build it.
+```
+
 **A take.** A moment is often recorded by several devices at once: cameras on
 a panel, a microphone on each guest, a feed from the sound desk. A renderer may
 know them as one **take**, each recording placed on the timeline of one of
