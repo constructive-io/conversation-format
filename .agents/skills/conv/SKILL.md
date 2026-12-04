@@ -291,6 +291,9 @@ say how a short is cut from it and shown:
 | `[recipe conversation]`, `[recipe talking:1 "someone pointing at a screen":0.4]` | what to look for, and how much each counts |
 | `[captions pop]`, `[captions card accent:#e4572e]`, `[captions chip at:0.7]` | captions: `pop`, `lines`, `card` (words on a box), `chip` (the said word on a chip) or `off`; `font:`, `size:`, `colour:`, `accent:`, `box:`, `upper`, `at:`, `shade:` |
 | `[name Jo Example \| Host for:3 at:upper]` | a name card from here, for `for:` seconds; `accent:`, `colour:`, `font:`, `upper:no` |
+| `[names for:3 at:0.07 accent:#e4572e]` | how the name cards after it look: `[name]`'s options, no title |
+| `[overlay logo.png at:top-right size:0.12]` | a picture over the short, from here; `for:`, `opacity:`, `at:0.9/0.1`; `[overlay off]` ends it, `<overlay …>` starts one at a word |
+| `[look looks/show.look]` | a look kept in a file: its `[captions]`, `[names]` and `[overlay]` marks, as if written here; marks after it win |
 | `[output 9:16 loud:-14]` | what is made |
 
 ```
@@ -308,6 +311,21 @@ HOST[start:70, end:74.25, offset:-0.2/0->0.2/0]: Why does that still matter?
 [cut lead:0.4]
 GUEST[start:80, end:92]: Because the first <key zoom:1.25> version <key zoom:1.6 ease:hold> never had one.
 ```
+
+A show's look goes in a file of its own, so every short uses it with one mark.
+A look holds only `[captions]`, `[names]` and `[overlay]` marks; paths in it are
+read from its folder:
+
+```
+# looks/show.look
+[captions card accent:#e4572e font:fonts/Example-Black.ttf]
+[names for:3 at:0.07]
+[overlay logo.png at:top-right size:0.12 opacity:0.9]
+```
+
+Then `[look ../looks/show.look]` at the top of a short, before the marks it
+should give way to. `conv check` checks a script's `[look]` mark, not the file
+it names; the renderer reads that and says which line of it is wrong.
 
 `conv` only checks it. Making the video is an engine's job: Constructive Media,
 from the release that reads edits, makes it with `media shorts render short.conv

@@ -12,6 +12,7 @@ export {
 export {
   ASPECTS,
   CAPTIONS,
+  CORNERS,
   defaultPlugins,
   EASES,
   edit,
@@ -20,6 +21,7 @@ export {
   FOLLOWS,
   JOINS,
   keysOf,
+  LOOK_MARKS,
   Moving,
   offsetKeys,
   PLACES,
