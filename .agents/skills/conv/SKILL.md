@@ -289,7 +289,9 @@ say how a short is cut from it and shown:
 | `[cut]`, `[join dissolve for:0.4]` | how the next line follows: `dissolve`, `fade`, `dip:white`, `whip:left`, `slide:up`, `wipe:left`, `zoom`, `circle:open`, `radial`, `blur`, `pixelize` |
 | `[cut lead:0.4]`, `[join dissolve trail:0.3]` | J-cut (sound first) and L-cut (sound runs over) |
 | `[recipe conversation]`, `[recipe talking:1 "someone pointing at a screen":0.4]` | what to look for, and how much each counts |
-| `[captions pop]`, `[output 9:16 loud:-14]` | captions; what is made |
+| `[captions pop]`, `[captions card accent:#e4572e]`, `[captions chip at:0.7]` | captions: `pop`, `lines`, `card` (words on a box), `chip` (the said word on a chip) or `off`; `font:`, `size:`, `colour:`, `accent:`, `box:`, `upper`, `at:`, `shade:` |
+| `[name Jo Example \| Host for:3 at:upper]` | a name card from here, for `for:` seconds; `accent:`, `colour:`, `font:`, `upper:no` |
+| `[output 9:16 loud:-14]` | what is made |
 
 ```
 @characters
