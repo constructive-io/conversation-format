@@ -6,7 +6,7 @@ import { source } from './source';
 import { speakers } from './speakers';
 import { video } from './video';
 
-export { ASPECTS, CAPTIONS, EASES, edit, FOLLOWS, JOINS, keysOf, Moving, offsetKeys, PLACES } from './edit';
+export { ASPECTS, CAPTIONS, CORNERS, EASES, edit, FOLLOWS, JOINS, keysOf, LOOK_MARKS, Moving, offsetKeys, PLACES } from './edit';
 export { effects, EffectsOptions } from './effects';
 export { slides } from './slides';
 export { source } from './source';

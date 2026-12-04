@@ -28,6 +28,10 @@ export const JOINS: Record<string, string[]> = {
 export const CAPTIONS = ['pop', 'lines', 'card', 'chip', 'off'];
 /** Where on the picture captions and name cards go, top to bottom, as well as a share of its height. */
 export const PLACES = ['upper', 'middle', 'lower'];
+/** Where an overlay sits on the picture, as well as `X/Y`, shares of its width and height. */
+export const CORNERS = ['top-left', 'top', 'top-right', 'left', 'middle', 'right', 'bottom-left', 'bottom', 'bottom-right'];
+/** The marks a look file holds. */
+export const LOOK_MARKS = ['captions', 'names', 'overlay'];
 /** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
 export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
 
@@ -37,6 +41,7 @@ const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold'];
 const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
 const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'font', 'upper'];
+const OVERLAY_KEYS = ['at', 'size', 'for', 'opacity'];
 const NUMBER = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
 const ARROW = /→|->/;
 
@@ -165,6 +170,45 @@ function nameWords(args: string): [string, boolean][] {
   }
   if (started) out.push([buf, quoted]);
   return out;
+}
+
+/** One of a name card's options (`for:`, `at:`, `accent:`, `colour:`, `font:`, `upper:`), into `out`. */
+function nameOption(key: string, value: string, out: Record<string, unknown>, ctx: DirectiveContext): void {
+  if (key === 'for') {
+    const s = seconds(value);
+    if (!Number.isFinite(s) || s <= 0 || s > 60) ctx.error(`\`for:${value}\` — seconds, above 0 and up to 60`);
+    else out.for = s;
+  } else if (['accent', 'colour', 'color'].includes(key)) {
+    const colour = colourOf(key, value, ctx);
+    if (colour !== null) out[key === 'color' ? 'colour' : key] = colour;
+  } else if (key === 'at') {
+    const at = placed(value, ctx);
+    if (at !== null) out.at = at;
+  } else if (key === 'font') {
+    out.font = value;
+  } else if (key === 'upper') {
+    const yes = yesNo(key, value, ctx);
+    if (yes !== null) out.upper = yes;
+  } else {
+    ctx.error(`\`${key}:\` isn't a name card option` + ctx.suggest(key, NAME_KEYS) +
+      ' — use ' + NAME_KEYS.map((k) => `\`${k}:\``).join(', '));
+  }
+}
+
+/** A file named in a mark: `%5B`, `%5D` and `%25` are `[`, `]` and `%`, as in `[source]`. */
+function fileName(said: string): string {
+  return said.trim().replace(/%(25|5B|5D)/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+/** Where an overlay goes: a corner or side (`top-right`), `middle`, or `X/Y`, shares of the width and height. */
+function overlayAt(value: string, ctx: DirectiveContext): string | { x: number; y: number } | null {
+  if (CORNERS.includes(value.toLowerCase())) return value.toLowerCase();
+  const two = value.split('/');
+  const [x, y] = two.map((v) => (NUMBER.test(v) ? Number(v) : NaN));
+  if (two.length === 2 && [x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)) return { x, y };
+  ctx.error(`\`at:${value}\` — ${CORNERS.join(', ')}, or \`X/Y\`, shares of the width and height, 0 to 1` +
+    ctx.suggest(value.toLowerCase(), CORNERS));
+  return null;
 }
 
 function seconds(value: string): number {
@@ -551,26 +595,7 @@ export function edit(): ConvPlugin {
             }
             continue;
           }
-          const [, key, value] = found;
-          if (key === 'for') {
-            const s = seconds(value);
-            if (!Number.isFinite(s) || s <= 0 || s > 60) ctx.error(`\`for:${value}\` — seconds, above 0 and up to 60`);
-            else out.for = s;
-          } else if (['accent', 'colour', 'color'].includes(key)) {
-            const colour = colourOf(key, value, ctx);
-            if (colour !== null) out[key === 'color' ? 'colour' : key] = colour;
-          } else if (key === 'at') {
-            const at = placed(value, ctx);
-            if (at !== null) out.at = at;
-          } else if (key === 'font') {
-            out.font = value;
-          } else if (key === 'upper') {
-            const yes = yesNo(key, value, ctx);
-            if (yes !== null) out.upper = yes;
-          } else {
-            ctx.error(`\`${key}:\` isn't a name card option` + ctx.suggest(key, NAME_KEYS) +
-              ' — use ' + NAME_KEYS.map((k) => `\`${k}:\``).join(', '));
-          }
+          nameOption(found[1], found[2], out, ctx);
         }
         const [title, subtitle, ...more] = parts.map((p) => p.join(' ').trim());
         if (more.length) {
@@ -582,6 +607,72 @@ export function edit(): ConvPlugin {
           return;
         }
         return { title, ...(subtitle ? { subtitle } : {}), ...out };
+      },
+      names(args, ctx) {
+        const out: Record<string, unknown> = {};
+        const given = nameWords(args);
+        const text: string[] = [];
+        for (const [word, quoted] of given) {
+          const found = quoted ? null : /^([a-z]+):(.+)$/.exec(word);
+          if (!found && !quoted && word.includes(':')) {
+            ctx.error(`\`${word}\` — an option needs a value, e.g. \`for:3\``);
+            continue;
+          }
+          if (!found) {
+            text.push(word);
+            continue;
+          }
+          nameOption(found[1], found[2], out, ctx);
+        }
+        if (text.length) {
+          ctx.error(`\`${text.join(' ')}\` — \`[names]\` sets how the name cards after it look, so it takes only options; a card is \`[name TITLE | SUBTITLE]\``);
+        }
+        if (!given.length) ctx.error('`[names]` needs options, e.g. `[names accent:#01a1ff at:upper for:3]`');
+        return out;
+      },
+      look(args, ctx) {
+        const file = fileName(args);
+        if (!file) return ctx.error('`[look]` needs a look file, e.g. `[look looks/show.look]`');
+        return { file };
+      },
+      overlay(args, ctx) {
+        const out: Record<string, unknown> = {};
+        let file: string | undefined;
+        for (const word of words(args)) {
+          const pair = keyed(word);
+          if (!pair) {
+            if (file === undefined) file = fileName(word);
+            else ctx.error(`\`${word}\` — an overlay is one picture, e.g. \`[overlay logo.png at:top-right size:0.12]\`; quote a name with spaces`);
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'at') {
+            const at = overlayAt(value, ctx);
+            if (at !== null) out.at = at;
+          } else if (key === 'size') {
+            const n = NUMBER.test(value) ? Number(value) : NaN;
+            if (!Number.isFinite(n) || n <= 0 || n > 1) ctx.error(`\`size:${value}\` — a share of the picture's width, above 0 and up to 1`);
+            else out.size = n;
+          } else if (key === 'for') {
+            const s = seconds(value);
+            if (!Number.isFinite(s) || s <= 0) ctx.error(`\`for:${value}\` — seconds, above 0`);
+            else out.for = s;
+          } else if (key === 'opacity') {
+            const n = number(value, 0, 1, 'opacity', ctx);
+            if (n !== null) out.opacity = n;
+          } else {
+            ctx.error(`\`${key}:\` isn't an overlay option` + ctx.suggest(key, OVERLAY_KEYS) +
+              ' — use ' + OVERLAY_KEYS.map((k) => `\`${k}:\``).join(', '));
+          }
+        }
+        if (file === undefined) {
+          return ctx.error('`[overlay]` needs a picture, e.g. `[overlay logo.png at:top-right size:0.12]`, or `[overlay off]`');
+        }
+        if (file.toLowerCase() === 'off') {
+          if (Object.keys(out).length) ctx.error('`[overlay off]` ends the overlays showing; it takes no options');
+          return { off: true };
+        }
+        return { file, ...out };
       },
       output(args, ctx) {
         const out: Record<string, unknown> = {};
@@ -660,6 +751,11 @@ export function edit(): ConvPlugin {
         let said = 0;
         for (const segment of line.segments) {
           if (segment.type === 'text') said += segment.text.split(/\s+/).filter(Boolean).length;
+          if (segment.type === 'mark' && (segment.kind === 'look' || segment.kind === 'names')) {
+            ctx.problem(item, segment.kind === 'look'
+              ? 'a look is set between lines, not inside one: `[look looks/show.look]` on a line of its own'
+              : 'how name cards look is set between lines, not inside one: `[names for:3]` on a line of its own');
+          }
           if (segment.type === 'mark' && segment.kind === 'frame') {
             const follow = (segment.data as { follow?: string }).follow;
             if (follow !== undefined && !whoOk(follow)) ctx.problem(item, whoHint(follow));

@@ -397,13 +397,16 @@ seconds over the next picture), up to 5. `transition` is a track (§6), so the
 mark is `join`. A renderer maps each join to its own: in ffmpeg, `xfade`'s
 transitions.
 
-**What to look for, captions, name cards, output.**
+**What to look for, captions, name cards, overlays, looks, output.**
 
 | Mark | Does |
 |---|---|
 | `[recipe NAME]`, `[recipe SIGNAL:WEIGHT …]` | what to look for in the picture and the sound, and how much each counts, 0…10: a renderer's named signals (`talking`, `laughing`, …) or words in quotes (`"someone pointing at a screen":0.4`) |
 | `[captions …]` | a style: `pop`, `lines`, `card`, `chip` or `off`; and `font:`, `size:` (8…400), `colour:`, `accent:` (or `highlight:`), `box:` (`#rrggbb`), `upper` (or `upper:yes`, `upper:no`), `at:` and `shade:` |
 | `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:`, `colour:`, `font:`, `upper:yes\|no` |
+| `[names …]` | how the name cards after it look: the same options as `[name]`, and no title |
+| `[overlay FILE …]` | a picture laid over the short (a logo, a mark), from here; with `at:`, `size:` (a share of the picture's width, above 0 and up to 1), `for:` (seconds; to the end unless given) and `opacity:` (0…1). `[overlay off]` ends the overlays showing |
+| `[look FILE]` | a look: a file of `[captions]`, `[names]` and `[overlay]` marks, read as if written here |
 | `[output …]` | what is made: a size, `size:WxH` (even numbers), `loud:` (−40…−5 LUFS) |
 
 The caption styles: `pop` shows a few words at a time, the one being said in the
@@ -425,6 +428,36 @@ the subtitle. A word with a colon that is not one of its options is an error;
 quote text that needs one, or a bar: `[name "Note: draft"]`, `[name "A | B"]`.
 A quote opens a word, or an option's value after its colon (`font:"Inter
 Black"`); an apostrophe inside a word is kept (`O'Connor`).
+
+An overlay shows from where its mark is written (`<overlay …>` inside a line:
+from that word) for `for:` seconds, or to the end; `[overlay off]` (or
+`<overlay off>`) ends every overlay showing there. Its `at:` is a corner or a
+side, `top-left`, `top`, `top-right`, `left`, `middle`, `right`,
+`bottom-left`, `bottom`, `bottom-right` (`top-right` unless given), or `X/Y`,
+where its middle goes as shares of the width and height (`at:0.9/0.1`). The file
+is the first word, quoted if it has a space; `[`, `]` and `%` in it are written
+as in `[source]` (§11.4).
+
+**Looks.** A show's captions, name cards and overlays are often the same in
+every short, so they can be kept in a file of their own, a **look**, and used
+with one mark: `[look looks/show.look]`. A look is text in this format holding
+only marks, one to a line, with `#` comments: `[captions …]`, `[names …]` and
+`[overlay …]`. Its marks are read as if written where the `[look]` is, so a
+mark written after it wins: `[captions chip]` after a look changes the style
+and keeps the look's colours, `[name … accent:#2a6fdb]` changes one card, and
+`[overlay off]` ends the look's overlays. A file named in a look (`font:`, an
+overlay's picture) is found from the look's folder, as one named in a script is
+from the script's. `[look]` and `[names]` go between lines, not inside one.
+Reading the look is the renderer's, as `@include` is the host's (§8): it says
+which file and line is wrong, and a look holding a line, another `[look]` or a
+mark other than these three is an error.
+
+```
+# looks/show.look
+[captions card accent:#e4572e font:fonts/Example-Black.ttf]
+[names for:3 at:0.07]
+[overlay logo.png at:top-right size:0.12 opacity:0.9]
+```
 
 ```
 [source panel.mp4]
@@ -457,7 +490,9 @@ an inline `<key>` also stays among the segments, as a mark with its `at`.
 `{ "style", "font", "size", "colour", "highlight", "box", "upper", "at", "shade" }`
 (`accent:` is kept as `highlight`, `color:` as `colour`; `at` is a word or a
 number, `shade` true, false or a number); a name card
-`{ "title", "subtitle", "for", "at", "accent", "colour", "font", "upper" }`; output
+`{ "title", "subtitle", "for", "at", "accent", "colour", "font", "upper" }`, and
+`[names]` the same without the title; an overlay `{ "file", "at", "size", "for", "opacity" }`
+(`at` a word or `{ "x", "y" }`), or `{ "off": true }`; a look `{ "file" }`; output
 `{ "aspect", "width", "height", "loud" }`.
 
 A `follow:` names a declared character or one of its words, and a key placed by
