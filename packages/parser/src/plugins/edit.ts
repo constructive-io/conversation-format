@@ -370,6 +370,19 @@ function frameValue(key: string, value: string, ease: Ease, ctx: DirectiveContex
   return values.length === 1 ? values[0] : { from: values[0], to: values[1], ease };
 }
 
+/** The longest a line's first frame may be held while its picture settles, in seconds. */
+const SETTLE_MOST = 3;
+
+/**
+ * How long a line's picture is held at its first settled frame: `auto` (the renderer finds when the picture
+ * stops changing) or seconds, above 0 and up to SETTLE_MOST; null when it can't be read.
+ */
+function settled(value: string): 'auto' | number | null {
+  if (value.trim().toLowerCase() === 'auto') return 'auto';
+  const s = seconds(value);
+  return Number.isFinite(s) && s > 0 && s <= SETTLE_MOST ? s : null;
+}
+
 /** `lead:S` and `trail:S`, for a J-cut or an L-cut: how far the sound runs ahead of, or past, the cut. */
 function overlap(key: string, value: string, ctx: DirectiveContext, out: Record<string, unknown>): boolean {
   if (key !== 'lead' && key !== 'trail') return false;
@@ -392,6 +405,17 @@ function joined(args: string, outer: DirectiveContext, fixed?: string): Record<s
   let kind: string | null = fixed ?? null;
   for (const word of words(args)) {
     const pair = keyed(word);
+    if (!pair && word.toLowerCase() === 'settle') {
+      out.settle = 'auto';
+      continue;
+    }
+    if (pair && pair[0] === 'settle') {
+      const held = settled(pair[1]);
+      if (held === null) {
+        ctx.error(`\`settle:${pair[1]}\` — seconds, above 0 and up to ${SETTLE_MOST}, or \`settle\` alone for when the picture settles`);
+      } else out.settle = held;
+      continue;
+    }
     if (pair && pair[0] === 'for') {
       const s = seconds(pair[1]);
       if (!Number.isFinite(s) || s <= 0 || s > 10) ctx.error(`\`for:${pair[1]}\` — seconds, above 0 and up to 10`);
@@ -418,7 +442,7 @@ function joined(args: string, outer: DirectiveContext, fixed?: string): Record<s
       continue;
     }
     if (pair && !isJoin(lower)) {
-      ctx.error(`\`${pair[0]}:\` isn't a join option — use \`for:\`, \`lead:\` or \`trail:\``);
+      ctx.error(`\`${pair[0]}:\` isn't a join option — use \`for:\`, \`lead:\`, \`trail:\` or \`settle\``);
       continue;
     }
     ctx.error(`\`${word}\` isn't a join` + ctx.suggest(lower, Object.keys(JOINS)) +
@@ -457,6 +481,7 @@ export function edit(): ConvPlugin {
         camera: str(),
         sound: str(),
         grade: str(),
+        settle: str(),
       },
       character: { mic: str() },
     },
@@ -859,6 +884,15 @@ export function edit(): ConvPlugin {
             if (['off', 'log'].includes(g.toLowerCase())) (o as { grade: string }).grade = g.toLowerCase();
             else if (LUT.test(fileName(g))) (o as { grade: string }).grade = fileName(g);
             else ctx.problem(item, `\`grade:${g}\` — a line's grade is \`off\`, \`log\` or a LUT file, e.g. \`grade:looks/warm.cube\``);
+          }
+          if (typeof (o as { settle?: unknown }).settle === 'string') {
+            // How long the line's first settled frame is held: `auto`, `no`, or seconds.
+            const said = (o as { settle: string }).settle;
+            const held = said.trim().toLowerCase() === 'no' ? 'no' : settled(said);
+            if (held === null) {
+              ctx.problem(item, `\`settle:${said}\` — a line's settle is \`auto\` (hold its first frame until the picture ` +
+                `settles), \`no\`, or seconds above 0 and up to ${SETTLE_MOST}`);
+            } else (o as { settle: unknown }).settle = held;
           }
           for (const segment of item.segments) {
             if (segment.type === 'mark' && segment.kind === 'grade') {
