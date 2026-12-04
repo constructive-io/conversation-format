@@ -82,6 +82,7 @@ Everything above `---` declares. Everything below it happens, in order.
 | `ALICE[whisper, seed:207, reverb:hall]: ...` | a line with its own emotion, take and effects |
 | `<break 0.4>` in a line | a silence in the middle of it |
 | `{firm: together}` in a line | a few words in another emotion |
+| `{CVSS\|C V S S}` in a line | a word shown one way and said another: captions show "CVSS", the voice says "C V S S"; `1.5{M\|}` is shown and not said |
 | `<sfx CREAK>` in a line | a sound that lands in the middle of it |
 | `[pause 1.5]` | a silence between lines |
 | `[CREAK]` | a sound, played over what follows |
