@@ -68,7 +68,7 @@ Everything beyond the core grammar is a plugin. The defaults:
 |---|---|
 | `effects()` | `reverb`, `reverb-mix`, `delay`, `delay-feedback`, `delay-mix`, `compress` |
 | `slides()` | `[slide ID step:N]`, and `<slide ID step:N>` inside a line |
-| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]`, `[recipe …]`, `[captions …]`, `[name …]`, `[names …]`, `[overlay …]`, `[look …]`, `[output …]`; for a take (`[source take:NAME]`), `camera:` and `sound:` on lines, `mic:` on characters, `[camera …]` and `[sound best\|mix\|LABEL]` |
+| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]`, `[recipe …]`, `[captions …]`, `[name …]`, `[names …]`, `[overlay …]`, `[look …]`, `[grade …]`, `[output …]`; for a take (`[source take:NAME]`), `camera:` and `sound:` on lines, `mic:` on characters, `[camera …]` and `[sound best\|mix\|LABEL]`; `grade:` on lines |
 | `speakers()` | `[speakers …]`; `name:` and `title:` on characters |
 | `video()` | the `video` track and `[video CLIP]` |
 

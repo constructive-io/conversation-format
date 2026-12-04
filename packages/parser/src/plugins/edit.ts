@@ -31,7 +31,7 @@ export const PLACES = ['upper', 'middle', 'lower'];
 /** Where an overlay sits on the picture, as well as `X/Y`, shares of its width and height. */
 export const CORNERS = ['top-left', 'top', 'top-right', 'left', 'middle', 'right', 'bottom-left', 'bottom', 'bottom-right'];
 /** The marks a look file holds. */
-export const LOOK_MARKS = ['captions', 'names', 'overlay'];
+export const LOOK_MARKS = ['captions', 'names', 'overlay', 'grade'];
 /**
  * How the lines of a take are heard, as well as through one recording of it by its label: each through its
  * speaker's own microphone, or the take's microphones mixed to follow whoever speaks.
@@ -49,6 +49,16 @@ const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
 const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'box', 'font', 'upper'];
 const OVERLAY_KEYS = ['at', 'size', 'for', 'opacity'];
+/** A grade's knobs, and the values each takes: 1 (or 0) leaves the picture as it is. */
+const GRADE_KNOBS: Record<string, [number, number]> = {
+  contrast: [0, 3],
+  saturation: [0, 3],
+  brightness: [-1, 1],
+  warmth: [-1, 1],
+};
+const GRADE_KEYS = ['lut', ...Object.keys(GRADE_KNOBS), 'camera'];
+/** A LUT file, as a line's `grade:` names one. */
+const LUT = /\.cube$/i;
 const NUMBER = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
 const ARROW = /→|->/;
 
@@ -445,6 +455,7 @@ export function edit(): ConvPlugin {
         hold: num(0, 60),
         camera: str(),
         sound: str(),
+        grade: str(),
       },
       character: { mic: str() },
     },
@@ -703,6 +714,44 @@ export function edit(): ConvPlugin {
         const sound = oneRecording('sound', args, '[sound best]', ctx);
         return sound === null ? undefined : { sound: SOUNDS.includes(sound.toLowerCase()) ? sound.toLowerCase() : sound };
       },
+      grade(args, ctx) {
+        const out: Record<string, unknown> = {};
+        const given = words(args);
+        for (const word of given) {
+          const pair = keyed(word);
+          if (!pair) {
+            const bare = word.toLowerCase();
+            if ((bare === 'log' || bare === 'off') && !(bare in out)) out[bare] = true;
+            else ctx.error(`\`${word}\` — a grade is \`log\`, \`off\`, \`lut:FILE.cube\`, or ` +
+              GRADE_KEYS.filter((k) => k !== 'lut').map((k) => `\`${k}:\``).join(', ') + ctx.suggest(bare, ['log', 'off']));
+            continue;
+          }
+          const [key, value] = pair;
+          if (key === 'lut') {
+            if (!fileName(value)) ctx.error('`lut:` needs a LUT file, e.g. `lut:looks/warm.cube`');
+            else out.lut = fileName(value);
+          } else if (key === 'camera') {
+            if (!fileName(value)) ctx.error('`camera:` needs a recording of the take, e.g. `camera:CAM2`');
+            else out.camera = fileName(value);
+          } else if (key in GRADE_KNOBS) {
+            const [min, max] = GRADE_KNOBS[key];
+            const n = number(value, min, max, key, ctx);
+            if (n !== null) out[key] = n;
+          } else {
+            ctx.error(`\`${key}:\` isn't a grade option` + ctx.suggest(key, GRADE_KEYS) +
+              ' — use ' + GRADE_KEYS.map((k) => `\`${k}:\``).join(', ') + ', `log` or `off`');
+          }
+        }
+        if (!given.length) {
+          ctx.error('`[grade]` needs how, e.g. `[grade log]`, `[grade lut:looks/warm.cube]`, `[grade saturation:1.2]` or `[grade off]`');
+          return;
+        }
+        if (out.off && Object.keys(out).some((k) => k !== 'off' && k !== 'camera')) {
+          ctx.error('`[grade off]` ends the grade; it takes no other options than `camera:`');
+          return;
+        }
+        return out;
+      },
       output(args, ctx) {
         const out: Record<string, unknown> = {};
         for (const word of words(args)) {
@@ -754,6 +803,9 @@ export function edit(): ConvPlugin {
           const data = item.data as { camera?: string; sound?: string };
           ctx.problem(item, needsTake(`[${item.kind} ${data.camera ?? data.sound}]`));
         }
+        if (item.type === 'mark' && !take && item.kind === 'grade' && (item.data as { camera?: string }).camera !== undefined) {
+          ctx.problem(item, needsTake(`camera:${(item.data as { camera: string }).camera}`));
+        }
         if (item.type === 'line') {
           const o = item.overrides as { camera?: string; sound?: string };
           // A label on a line is one word, with `[`, `]` and `%` written as in `[source]`.
@@ -769,7 +821,16 @@ export function edit(): ConvPlugin {
                 `(\`[${key} "${label}"]\`), or write a pattern that fits it (\`${key}:${label.replace(/\s+/g, '.')}\`)`);
             }
           }
+          if (typeof (o as { grade?: unknown }).grade === 'string') {
+            const g = (o as { grade: string }).grade;
+            if (['off', 'log'].includes(g.toLowerCase())) (o as { grade: string }).grade = g.toLowerCase();
+            else if (LUT.test(fileName(g))) (o as { grade: string }).grade = fileName(g);
+            else ctx.problem(item, `\`grade:${g}\` — a line's grade is \`off\`, \`log\` or a LUT file, e.g. \`grade:looks/warm.cube\``);
+          }
           for (const segment of item.segments) {
+            if (segment.type === 'mark' && segment.kind === 'grade') {
+              ctx.problem(item, 'a grade is set between lines (`[grade …]`) or on a line (`grade:`), not at a word');
+            }
             if (segment.type === 'mark' && (segment.kind === 'camera' || segment.kind === 'sound')) {
               ctx.problem(item, `a ${segment.kind} is set between lines (\`[${segment.kind} …]\`) or on a line ` +
                 `(\`${segment.kind}:…\`), not at a word`);
