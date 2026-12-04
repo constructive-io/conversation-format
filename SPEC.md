@@ -410,15 +410,21 @@ The caption styles: `pop` shows a few words at a time, the one being said in the
 accent; `lines` is subtitles, a sentence or so at a time; `card` is a few words
 on a solid box (`box:`) with a block of the accent behind it, the word being
 said in the accent; `chip` is a few words with the one being said on a chip of
-the accent. `at:` is where on the picture, top to bottom: `upper`, `middle`,
+the accent. `upper` (or `upper:yes`) puts the words in capitals and `upper:no`
+keeps them as written; on a name card `upper:no` keeps its title and subtitle
+as written. `at:` is where on the picture, top to bottom (`at:upper` is a
+place, not capitals): `upper`, `middle`,
 `lower`, or a share of the height from the top, 0…1. `shade:` darkens the
 bottom of the picture behind the captions so light words read on a light
 background: `yes`, `no`, or how dark, 0…1. What each looks like, and its
 defaults, is the renderer's.
 
 A name card shows from where its mark is written (`<name …>` inside a line:
-from that word) for `for:` seconds. A word with a colon that is not one of its
-options is an error; quote a title that needs one: `[name "Note: draft"]`.
+from that word) for `for:` seconds. A bar outside quotes parts the title from
+the subtitle. A word with a colon that is not one of its options is an error;
+quote text that needs one, or a bar: `[name "Note: draft"]`, `[name "A | B"]`.
+A quote opens a word, or an option's value after its colon (`font:"Inter
+Black"`); an apostrophe inside a word is kept (`O'Connor`).
 
 ```
 [source panel.mp4]

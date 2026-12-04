@@ -123,7 +123,11 @@ function placed(value: string, ctx: DirectiveContext): string | number | null {
   return null;
 }
 
-/** A name card's words, split on spaces outside quotes, each with whether it was quoted (then it is text). */
+/**
+ * A name card's words, split on spaces outside quotes, each with whether it was quoted (then it is text). A quote
+ * opens only at the start of a word or after an option's colon (`font:"Inter Black"`), so an apostrophe inside a
+ * name (`O'Connor`) is kept as it is.
+ */
 function nameWords(args: string): [string, boolean][] {
   const out: [string, boolean][] = [];
   let buf = '';
@@ -134,7 +138,7 @@ function nameWords(args: string): [string, boolean][] {
     if (quote) {
       if (ch === quote) quote = null;
       else buf += ch;
-    } else if (ch === '"' || ch === "'") {
+    } else if ((ch === '"' || ch === "'") && (!buf || buf.endsWith(':'))) {
       quote = ch;
       quoted = quoted || !buf;
       started = true;
@@ -518,11 +522,22 @@ export function edit(): ConvPlugin {
       },
       name(args, ctx) {
         const out: Record<string, unknown> = {};
-        const text: string[] = [];
+        // The title and the subtitle: a bar outside quotes parts them; a quoted word is kept whole.
+        const parts: string[][] = [[]];
         for (const [word, quoted] of nameWords(args)) {
           const found = quoted ? null : /^([a-z]+):(.+)$/.exec(word);
+          if (!found && !quoted && word.includes(':')) {
+            ctx.error(`\`${word}\` — a word with a colon is a name card option; quote text that has one, e.g. \`[name "Note: draft"]\``);
+            continue;
+          }
           if (!found) {
-            text.push(word);
+            if (quoted) parts[parts.length - 1].push(word);
+            else {
+              word.split('|').forEach((piece, i) => {
+                if (i) parts.push([]);
+                if (piece) parts[parts.length - 1].push(piece);
+              });
+            }
             continue;
           }
           const [, key, value] = found;
@@ -546,16 +561,16 @@ export function edit(): ConvPlugin {
               ' — use ' + NAME_KEYS.map((k) => `\`${k}:\``).join(', '));
           }
         }
-        const parts = text.join(' ').split('|').map((p) => p.trim());
-        if (parts.length > 2) {
+        const [title, subtitle, ...more] = parts.map((p) => p.join(' ').trim());
+        if (more.length) {
           ctx.error('a name card is a title and one subtitle: `[name TITLE | SUBTITLE]`');
           return;
         }
-        if (!parts[0]) {
+        if (!title) {
           ctx.error('`[name]` needs a title, e.g. `[name Jo Example | Host for:3]`');
           return;
         }
-        return { title: parts[0], ...(parts.length === 2 && parts[1] ? { subtitle: parts[1] } : {}), ...out };
+        return { title, ...(subtitle ? { subtitle } : {}), ...out };
       },
       output(args, ctx) {
         const out: Record<string, unknown> = {};
