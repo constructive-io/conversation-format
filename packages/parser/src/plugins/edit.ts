@@ -151,8 +151,10 @@ function nameWords(args: string): [string, boolean][] {
       quote = ch;
       quoted = quoted || !buf;
       started = true;
-    } else if (/\s/.test(ch)) {
+    } else if (/\s/.test(ch) || ch === '|') {
+      // A bar outside quotes is a word of its own, so a quote may open right after it.
       if (started) out.push([buf, quoted]);
+      if (ch === '|') out.push(['|', false]);
       buf = '';
       quoted = false;
       started = false;
