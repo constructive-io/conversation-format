@@ -449,7 +449,7 @@ function parseWith(
             errs
           )
           : {};
-        return { type: 'text', text: seg.text, overrides: ov };
+        return { type: 'text', text: seg.text, overrides: ov, ...(seg.shown !== undefined ? { shown: seg.shown } : {}) };
       });
       items.push({ type: 'line', line: lineno, speaker: m[1], text: lineText, overrides, segments });
       declare('speaker', m[1], { line: lineno }, true);

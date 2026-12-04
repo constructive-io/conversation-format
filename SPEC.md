@@ -166,11 +166,30 @@ Inside the text of a line:
 | `{whisper, reverb:hall: text}` | a span with overrides (same keys as a line, minus `track`) |
 | `<sfx SOUND …>` | a cue that lands mid-line |
 | `<slide ID step:N>` | a mark (§11) that falls mid-line |
+| `{written\|said}` | a word as it is shown, and as it is said |
 
 A line becomes a list of **segments**: text, breaks, sfx and marks. Text outside
 spans has no overrides of its own. A fragment of bare punctuation after a span
 joins the text before it (`{firm: talk}.` speaks "talk." once). A line with no
 markers is exactly one text segment.
+
+**Shown one way, said another.** `{written|said}` writes a word both ways: as it
+is shown (a caption, a transcript, a page) and as it is said.
+
+```
+ALICE: Our {CVSS|C V S S} score fell {19x|nineteen times}.
+ALICE: It was 1.5{M|} keys, {|um} really.
+```
+
+The first line is said "Our C V S S score fell nineteen times." and shown "Our
+CVSS score fell 19x." Either side may be empty: `1.5{M|}` is shown "1.5M" and
+said "1.5"; `{|um}` is said and never shown. A respelling is not a marker: it
+never splits a line into segments. A text segment's `text` is what is said,
+and it has `shown`, what is shown, only when the two differ; runs of spaces left
+where a side was empty are one space. `{|}`, and anything with more than one
+`|`, stays words. A respelling goes in the text of a line, outside a span: a
+span's text cannot hold braces. A renderer of sound says `text`; anything that
+puts the words on a screen shows `shown`, or `text` when there is none.
 
 ## 6. Cues and plays
 

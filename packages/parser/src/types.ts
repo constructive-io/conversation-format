@@ -11,7 +11,8 @@ export type Value = string | number | boolean | string[] | At;
 export type Config = Record<string, Value>;
 
 export type Segment =
-  | { type: 'text'; text: string; overrides: Config }
+  /** `shown` is the text as it is written on the screen, when a `{written|said}` makes it differ from `text`. */
+  | { type: 'text'; text: string; overrides: Config; shown?: string }
   | { type: 'break'; seconds: number }
   | { type: 'sfx'; sound: string; overrides: Config }
   /** `<slide ID step:1>` inside a line: the mark falls where the words have reached. */
