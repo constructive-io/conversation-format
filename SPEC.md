@@ -446,7 +446,7 @@ quoted, a label is one word. `best` and `mix` are words, any other is a label. T
 `{ "camera": "CAM2" }` and `{ "sound": "best" }`, and `auto`, `best` and `mix`
 are kept in lower case. A camera and a sound are set between lines or on one,
 not at a word, and only after `[source take:…]`: anywhere else they are
-errors. Which recordings a take has is the renderer's to know, so a label it
+errors, but for `[sound FILE]` and `[sound best]` (a file of sound, below). Which recordings a take has is the renderer's to know, so a label it
 lacks is the renderer's error, as is a line no camera of the take recorded.
 
 ```
@@ -467,6 +467,26 @@ The host is seen through the wide camera and heard through their own
 microphone; the guest's line is seen close; the last line is heard through the
 microphones mixed. Which microphone is a character's when no `mic:` says, and
 which camera `auto` picks, are the renderer's.
+
+**A file of sound.** A recording's sound is often made again apart from it: the
+voices cleaned, a mix from the sound desk, a stem. Outside a take, `[sound FILE]`
+hears the lines after it through that file, laid on the recording's timeline (the
+file's start is the recording's start), and `under:DB` (−60…0) plays the
+recording's own sound that far below it, the room under cleaned voices:
+
+```
+[source panel.mp4]
+[sound cleaned/mix.wav under:-14]
+HOST[start:12:04.5, end:12:09]: So what changed?
+[sound best]
+GUEST[start:12:09.2, end:12:21]: We stopped shipping on Fridays.
+```
+
+The mark is `{ "sound": "cleaned/mix.wav", "under": -14 }`, the file found from
+the script's folder, its name written as in `[source]`. `[sound best]` is the
+recording's own sound again, which is also where a later `[source]` starts.
+`under:` goes only with a file, and outside a take only: a take is heard through
+its own recordings. `[sound mix]` needs a take.
 
 **What to look for, captions, name cards, overlays, looks, output.**
 
