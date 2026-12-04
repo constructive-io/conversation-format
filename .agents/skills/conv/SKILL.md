@@ -339,6 +339,7 @@ timeline. `[source take:NAME]` names it, and `start:`/`end:` are in its time
 | `[sound mix]`, `[sound LAV1]`, `sound:…` on a line | the microphones mixed, or one recording |
 | `[sound mix.wav under:-14]` (not a take) | the lines heard through another file on the recording's timeline (cleaned voices, a stem), its own sound 14 dB under; `[sound best]` is its own again |
 | `HOST: { persona: host, mic: LAV1 }` | the microphone a character wore |
+| `GUEST: { persona: guest, face: 4:22 middle }` | how to tell their face from the others, to follow them: a moment (`52.5`), a seat (`left`, `middle`, `right`), both, or a still (`faces/jo.jpg`) |
 
 ```
 @characters

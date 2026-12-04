@@ -412,6 +412,30 @@ alone), `zoom:`, `x:`, `y:`, `offset:`, one `ease:`, `hold:` and `fit:`. Its `zo
 moves until the next frame. Inside a line, `<frame zoom:1.6>` punches in at that
 word: a cut, not a move.
 
+**Telling people apart.** To follow a character, a renderer has to know which
+face is theirs. A character's `face:` says how to tell it from the others:
+
+| `face:` | Their face is |
+|---|---|
+| `52.5`, `4:22` | the one seen at that moment of the recording (the biggest, when there are several) |
+| `left`, `middle`, `right` | the one in that seat, left to right, in a shot that shows them all |
+| `4:22 left` | the one in that seat at that moment |
+| `faces/jo.jpg` | the one like this still (`.jpg`, `.jpeg`, `.png`, `.webp`), found from the script's folder and written as in `[source]` |
+
+```
+@characters
+HOST:  { persona: host, face: left }
+GUEST: { persona: guest, face: 4:22 middle }
+---
+[source panel.mp4]
+GUEST[start:4:24.3, end:4:53.6, follow:GUEST]: As much as we could.
+```
+
+It is kept as `{ "at": 262, "seat": "middle" }`, `{ "seat": "left" }` or
+`{ "file": "faces/jo.jpg" }`. A moment is in the recording of the script's first
+`[source]` (in take time for a take). How a renderer matches the face across
+shots, and what it shows while the character is out of view, are its own.
+
 **Joins.** How the next line's picture follows the last:
 
 | Mark | Join |

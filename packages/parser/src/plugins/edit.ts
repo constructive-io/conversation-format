@@ -1,6 +1,6 @@
 import { ConvPlugin, DirectiveContext } from '../plugin';
 import { num, oneOf, str, time } from '../schema';
-import { FrameKey, KeyAt, LineItem } from '../types';
+import { FrameKey, Item, KeyAt, LineItem } from '../types';
 
 /** The sizes a short is made at: tall, square, a little tall, wide, or the recording's own. */
 export const ASPECTS = ['9:16', '1:1', '4:5', '16:9', 'original'];
@@ -37,6 +37,10 @@ export const LOOK_MARKS = ['captions', 'names', 'overlay', 'grade'];
  * speaker's own microphone, or the take's microphones mixed to follow whoever speaks.
  */
 export const SOUNDS = ['best', 'mix'];
+/** Where a character sits, left to right, as a wide shot of them all shows it: how their `face:` may be told. */
+export const SEATS = ['left', 'middle', 'right'];
+/** A still of a face, as a character's `face:` names one. */
+const STILL = /\.(jpe?g|png|webp)$/i;
 /** The camera a renderer chooses, which is what a take's lines are seen through until a camera is named. */
 export const AUTO = 'auto';
 /**
@@ -233,6 +237,26 @@ function overlayAt(value: string, ctx: DirectiveContext): string | { x: number; 
   ctx.error(`\`at:${value}\` — ${CORNERS.join(', ')}, or \`X/Y\`, shares of the width and height, 0 to 1` +
     ctx.suggest(value.toLowerCase(), CORNERS));
   return null;
+}
+
+/**
+ * A character's `face:`: a moment in the recording it is seen at (`52`, `1:02.5`), where it sits in a wide shot of
+ * them all (`left`, `middle`, `right`), a moment and a seat (`4:22 left`: the face on the left then), or a still
+ * of it (`faces/jo.jpg`, written as in `[source]`). A message instead, when it is none of them.
+ */
+export function faceOf(said: string): { at?: number; seat?: string; file?: string } | string {
+  const parts = said.trim().split(/\s+/);
+  const seat = parts.length <= 2 && SEATS.includes(parts[parts.length - 1].toLowerCase())
+    ? parts[parts.length - 1].toLowerCase() : undefined;
+  const when = seat !== undefined ? parts.slice(0, -1) : parts;
+  if (when.length === 1 && /^[\d:.]+$/.test(when[0])) {
+    const at = seconds(when[0]);
+    if (Number.isFinite(at) && at >= 0) return seat === undefined ? { at } : { at, seat };
+  }
+  if (!when.length && seat !== undefined) return { seat };
+  if (seat === undefined && STILL.test(fileName(said))) return { file: fileName(said) };
+  return `\`face:${said.trim()}\` — a moment the face is seen (seconds or m:ss), where it sits (${SEATS.join(', ')}), ` +
+    'both (`face: 4:22 left`), or a still of it (`face: faces/jo.jpg`)';
 }
 
 /** The one recording a `[camera]` or `[sound]` names, or null after saying what is wrong. */
@@ -490,7 +514,7 @@ export function edit(): ConvPlugin {
         grade: str(),
         settle: str(),
       },
-      character: { mic: str() },
+      character: { mic: str(), face: str() },
     },
     directives: {
       frame(args, ctx) {
@@ -856,6 +880,15 @@ export function edit(): ConvPlugin {
       // A character's microphone is a label like any other: `[`, `]` and `%` written as in `[source]`.
       for (const character of Object.values(scene.characters) as Array<{ mic?: unknown }>) {
         if (typeof character.mic === 'string') character.mic = fileName(character.mic);
+      }
+      // A character's face, to tell it from the others by: a moment it is seen, where it sits, both, or a still.
+      for (const [name, character] of Object.entries(scene.characters) as Array<[string, { face?: unknown }]>) {
+        if (typeof character.face !== 'string') continue;
+        const face = faceOf(character.face);
+        if (typeof face === 'string') {
+          const line = scene.index.character[name]?.line ?? 1;
+          ctx.problem({ type: 'mark', line, kind: 'face', data: {} } as unknown as Item, face);
+        } else character.face = face;
       }
       for (const item of scene.items) {
         if (item.type === 'mark' && item.kind === 'source') take = 'take' in item.data;
