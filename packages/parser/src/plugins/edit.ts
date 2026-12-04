@@ -39,12 +39,18 @@ export const LOOK_MARKS = ['captions', 'names', 'overlay', 'grade'];
 export const SOUNDS = ['best', 'mix'];
 /** The camera a renderer chooses, which is what a take's lines are seen through until a camera is named. */
 export const AUTO = 'auto';
+/**
+ * Where the whole picture sits when it is shown whole (`follow:fit`, `wide`, or a shot with no face): in the
+ * middle, high or low to leave one big band below or above it, or its content (what differs from its background)
+ * made as big as fits.
+ */
+export const FITS = ['middle', 'top', 'bottom', 'content'];
 /** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
 export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
 
 type Ease = FrameKey['ease'];
 const RANGES: Record<string, [number, number]> = { zoom: [1, 8], x: [-1, 1], y: [-1, 1] };
-const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold'];
+const FRAME_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease', 'hold', 'fit'];
 const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
 const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'box', 'font', 'upper'];
@@ -478,6 +484,7 @@ export function edit(): ConvPlugin {
         offset: str(),
         ease: oneOf(...EASES),
         hold: num(0, 60),
+        fit: oneOf(...FITS),
         camera: str(),
         sound: str(),
         grade: str(),
@@ -502,6 +509,10 @@ export function edit(): ConvPlugin {
             } else if (key === 'hold') {
               const n = number(value, 0, 60, 'hold', ctx);
               if (n !== null) out.hold = n;
+            } else if (key === 'fit') {
+              if (FITS.includes(value.toLowerCase())) out.fit = value.toLowerCase();
+              else ctx.error(`\`fit:${value}\` — where the whole picture sits: \`middle\`, \`top\`, \`bottom\` or \`content\``
+                + ctx.suggest(value.toLowerCase(), FITS));
             } else if (key === 'offset') {
               const parts = value.split(ARROW).map((p) => p.split('/'));
               if (parts.length > 2 || parts.some((p) => p.length !== 2)) {
@@ -951,6 +962,9 @@ export function edit(): ConvPlugin {
           if (segment.type === 'mark' && segment.kind === 'frame') {
             const follow = (segment.data as { follow?: string }).follow;
             if (follow !== undefined && !whoOk(follow)) ctx.problem(item, whoHint(follow));
+            if ((segment.data as { fit?: string }).fit !== undefined) {
+              ctx.problem(item, 'where the whole picture sits is set between lines (`[frame fit:top]`) or on a line (`fit:top`), not at a word');
+            }
           }
           if (segment.type !== 'mark' || segment.kind !== 'key') continue;
           const at: KeyAt = { word: said };

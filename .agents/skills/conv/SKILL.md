@@ -287,6 +287,7 @@ say how a short is cut from it and shown:
 | `zoom:1@0 1.3@2.5` | keys at seconds into the line |
 | `<key zoom:1.25>` inside a line | a key at that word; `ease:hold` (or `<frame zoom:1.6>`) punches in |
 | `[frame 9:16 follow:HOST zoom:1.3]` | framing from here on; `[frame wide]` alone |
+| `[frame fit fit:top]`, `fit:content` on a line | where the whole picture sits: `middle`, `top` or `bottom` (one big band for captions), or its `content` made as big as fits |
 | `[cut]`, `[join dissolve for:0.4]` | how the next line follows: `dissolve`, `fade`, `dip:white`, `whip:left`, `slide:up`, `wipe:left`, `zoom`, `circle:open`, `radial`, `blur`, `pixelize` |
 | `[cut lead:0.4]`, `[join dissolve trail:0.3]` | J-cut (sound first) and L-cut (sound runs over) |
 | `[cut settle]`, `settle:auto` on a line | hold the line's first settled frame while a slide fades in under it (`settle:0.6` for a set time, `settle:no` on a line) |

@@ -397,9 +397,18 @@ way, and `hold:` (0…60 seconds) is how long a followed frame stays put before 
 may move. On a line, `offset:` takes a slash (`-0.2/0`), since a comma separates
 the keys there; inside a mark, `0.1,0` is read as `0.1/0`.
 
+**The whole picture.** Where the picture is shown whole in a frame of another
+shape (`follow:fit`, `wide`, or a shot a renderer finds no face in), `fit:` says
+where it sits: `middle` (the default), `top` or `bottom`, which leave one band
+the height of both below or above it, for captions; or `content`, its content
+(what differs from its background, as the words on a slide) made as big as
+fits, none of it cut off. `[frame fit:top]` sets it for the lines after it,
+`fit:` on a line for that line; it is not set at a word. Captions with no
+`at:` of their own go in the larger band, a renderer's choice where.
+
 `[frame …]` frames the picture from here on: a size (`9:16`, `1:1`, `4:5`,
 `16:9`, `original`), `follow:WHO` (or `faces`, `group`, `centre`, `wide`, `fit`
-alone), `zoom:`, `x:`, `y:`, `offset:`, one `ease:` and `hold:`. Its `zoom:1→1.4`
+alone), `zoom:`, `x:`, `y:`, `offset:`, one `ease:`, `hold:` and `fit:`. Its `zoom:1→1.4`
 moves until the next frame. Inside a line, `<frame zoom:1.6>` punches in at that
 word: a cut, not a move.
 
