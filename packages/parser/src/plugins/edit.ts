@@ -221,8 +221,8 @@ function overlayAt(value: string, ctx: DirectiveContext): string | { x: number; 
 /** The one recording a `[camera]` or `[sound]` names, or null after saying what is wrong. */
 function oneRecording(mark: string, args: string, example: string, ctx: DirectiveContext): string | null {
   const given = words(args);
-  if (given.length === 1) return fileName(given[0]);
-  ctx.error(given.length
+  if (given.length === 1 && fileName(given[0])) return fileName(given[0]);
+  ctx.error(given.length > 1
     ? `\`[${mark} ${args.trim()}]\` — one recording at a time, e.g. \`${example}\`; quote a label with spaces`
     : `\`[${mark}]\` needs a recording of the take, e.g. \`${example}\``);
   return null;
@@ -744,6 +744,10 @@ export function edit(): ConvPlugin {
       let take = false;
       const needsTake = (said: string) =>
         `\`${said}\` — cameras and microphones are recordings of a take: cut from one first, \`[source take:NAME]\``;
+      // A character's microphone is a label like any other: `[`, `]` and `%` written as in `[source]`.
+      for (const character of Object.values(scene.characters) as Array<{ mic?: unknown }>) {
+        if (typeof character.mic === 'string') character.mic = fileName(character.mic);
+      }
       for (const item of scene.items) {
         if (item.type === 'mark' && item.kind === 'source') take = 'take' in item.data;
         if (item.type === 'mark' && !take && (item.kind === 'camera' || item.kind === 'sound')) {
@@ -759,6 +763,11 @@ export function edit(): ConvPlugin {
           }
           for (const key of ['camera', 'sound'] as const) {
             if (!take && o[key] !== undefined) ctx.problem(item, needsTake(`${key}:${o[key]}`));
+            else if (typeof o[key] === 'string' && /\s/.test(o[key] as string)) {
+              const label = o[key] as string;
+              ctx.problem(item, `\`${key}:${label}\` — a label on a line is one word: quote it in a mark ` +
+                `(\`[${key} "${label}"]\`), or write a pattern that fits it (\`${key}:${label.replace(/\s+/g, '.')}\`)`);
+            }
           }
           for (const segment of item.segments) {
             if (segment.type === 'mark' && (segment.kind === 'camera' || segment.kind === 'sound')) {
