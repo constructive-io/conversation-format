@@ -126,7 +126,7 @@ function placed(value: string, ctx: DirectiveContext): string | number | null {
 /**
  * A name card's words, split on spaces outside quotes, each with whether it was quoted (then it is text). A quote
  * opens only at the start of a word or after an option's colon (`font:"Inter Black"`), so an apostrophe inside a
- * name (`O'Connor`) is kept as it is.
+ * name (`O'Connor`) is kept as it is. A quoted word ends at its closing quote.
  */
 function nameWords(args: string): [string, boolean][] {
   const out: [string, boolean][] = [];
@@ -136,8 +136,17 @@ function nameWords(args: string): [string, boolean][] {
   let started = false;
   for (const ch of args) {
     if (quote) {
-      if (ch === quote) quote = null;
-      else buf += ch;
+      if (ch !== quote) buf += ch;
+      else {
+        quote = null;
+        // A quoted word ends at its closing quote: what follows (`"A | B"|C`) is a word of its own.
+        if (quoted) {
+          out.push([buf, true]);
+          buf = '';
+          quoted = false;
+          started = false;
+        }
+      }
     } else if ((ch === '"' || ch === "'") && (!buf || buf.endsWith(':'))) {
       quote = ch;
       quoted = quoted || !buf;
