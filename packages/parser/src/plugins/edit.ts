@@ -277,8 +277,11 @@ function oneRecording(mark: string, args: string, example: string, ctx: Directiv
 /** Seconds or m:ss, with a minus before them for a moment before zero. */
 function signedSeconds(value: string): number {
   const said = value.trim();
-  if (said.startsWith('-')) return -seconds(said.slice(1));
-  return seconds(said.startsWith('+') ? said.slice(1) : said);
+  const sign = said.startsWith('-') ? -1 : 1;
+  const rest = /^[+-]/.test(said) ? said.slice(1) : said;
+  // One sign at most: `--3` is no time.
+  if (/^\s*[+-]/.test(rest)) return NaN;
+  return sign * seconds(rest);
 }
 
 function seconds(value: string): number {
@@ -911,6 +914,8 @@ export function edit(): ConvPlugin {
           ctx.problem({ type: 'mark', line, kind: 'face', data: {} } as unknown as Item, face);
         } else character.face = face;
       }
+      // A script cut from a take anywhere takes no line from a file of its own, wherever that line is.
+      const takeScript = scene.items.some((item) => item.type === 'mark' && item.kind === 'source' && 'take' in item.data);
       for (const item of scene.items) {
         if (item.type === 'mark' && item.kind === 'source') take = 'take' in item.data;
         if (item.type === 'mark' && !take && item.kind === 'camera') {
@@ -976,7 +981,7 @@ export function edit(): ConvPlugin {
             if (/^take:/i.test(said.trim())) {
               ctx.problem(item, `\`source:${said}\` — a line's own source is a recording file; a take is the script's ` +
                 '`[source take:NAME]`');
-            } else if (take) {
+            } else if (takeScript) {
               ctx.problem(item, `\`source:${said}\` — a short is cut from a take or from recordings, not both: this ` +
                 "script's lines are the take's");
             } else if (t.start === undefined || t.end === undefined) {
