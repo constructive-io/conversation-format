@@ -85,6 +85,7 @@ ALICE: { persona: alice, emotion: warm, track: study, reverb: room }
 | `track` | track | where this character's lines play (default `dialogue`) |
 | `seed` | integer | default take |
 | `gain` | dB, −60…24 | |
+| `speed` | 0.5…2 | how fast every line is said: `1` is the voice's own pace, `0.9` a tenth slower |
 
 Plus effect keys (§10) and any keys plugins add (`name:`, `title:` from §11.2).
 
@@ -152,8 +153,15 @@ line's emotion (one per line); everything else is `key:value`.
 | `seed` | integer |
 | `track` | route this line to another track |
 | `gain` | dB |
+| `speed` | 0.5…2: how fast this line is said, in place of its character's |
 
 Plus effect keys. `persona` can't change per line.
+
+**Speed.** `speed` is a pace against the voice's own: `1` leaves it as it is,
+`0.9` says the words a tenth slower, `1.1` a tenth faster. The nearest one
+wins: a span's, then its line's, then the character's; with none, the voice's
+own pace. It changes how long the words take and nothing else: not the pitch
+of the voice, and not a `<break>`, which lasts what it says.
 
 ### Inline markers
 
@@ -164,6 +172,7 @@ Inside the text of a line:
 | `<break N>` or `<N>` | N seconds of silence mid-line |
 | `{emotion: text}` | a span in another emotion |
 | `{whisper, reverb:hall: text}` | a span with overrides (same keys as a line, minus `track`) |
+| `{speed:0.8: text}` | a span said at a speed of its own |
 | `<sfx SOUND …>` | a cue that lands mid-line |
 | `<slide ID step:N>` | a mark (§11) that falls mid-line |
 | `{written\|said}` | a word as it is shown, and as it is said |

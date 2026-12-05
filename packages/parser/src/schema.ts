@@ -60,9 +60,10 @@ export const CORE_SCHEMAS: Record<KeyContext, Schema> = {
     track: track(),
     seed: int(),
     gain: num(-60, 24),
+    speed: num(0.5, 2),
   },
-  line: { emotion: str(), seed: int(), track: track(), gain: num(-60, 24) },
-  span: { emotion: str(), seed: int(), gain: num(-60, 24) },
+  line: { emotion: str(), seed: int(), track: track(), gain: num(-60, 24), speed: num(0.5, 2) },
+  span: { emotion: str(), seed: int(), gain: num(-60, 24), speed: num(0.5, 2) },
   sound: {
     prompt: str(),
     file: str(),

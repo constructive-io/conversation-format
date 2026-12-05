@@ -80,6 +80,7 @@ Everything above `---` declares. Everything below it happens, in order.
 | `ALICE: Did you hear that?` | a line |
 | `ALICE[whisper]: ...` | a line in an emotion |
 | `ALICE[whisper, seed:207, reverb:hall]: ...` | a line with its own emotion, take and effects |
+| `speed: 0.9` on a character, `ALICE[speed:0.9]: ...`, `{speed:0.8: these words}` | a voice, a line or a few words said slower (under 1) or faster (over 1), from 0.5 to 2; the nearest one wins |
 | `<break 0.4>` in a line | a silence in the middle of it |
 | `{firm: together}` in a line | a few words in another emotion |
 | `{CVSS\|C V S S}` in a line | a word shown one way and said another: captions show "CVSS", the voice says "C V S S"; `1.5{M\|}` is shown and not said |
@@ -160,6 +161,8 @@ reports it as not found.
 - Name an emotion only where it changes something. The character's default
   carries the rest.
 - Give a line a `seed:` to keep a take of it you like.
+- A voice that hurries is slowed with `speed:` on its character, not by
+  rewriting its lines. A `<break>` is as long as it says at any speed.
 - Say what is heard, not how it is made. No model names, voices' files or
   machine paths: a persona is a name the renderer resolves.
 

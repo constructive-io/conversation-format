@@ -40,7 +40,7 @@ ALICE[whisper, seed:207]: Then we go up {firm: together}.
 ## Features
 
 * 🎭 **[A cast of characters](./SPEC.md#characters)** — `@characters` gives each speaker a `persona`, a default `emotion`, a `seed` and a `track`; what voice a persona has is the renderer's to decide
-* 💬 **[Dialogue with direction](./SPEC.md#dialogue-overrides)** — `BOB[excited, seed:303]: …` sets the emotion and the take of one line; `<break 0.4>`, `{firm: together}` and `<sfx CREAK>` work inside it
+* 💬 **[Dialogue with direction](./SPEC.md#dialogue-overrides)** — `BOB[excited, seed:303]: …` sets the emotion and the take of one line, `speed:0.9` says it slower; `<break 0.4>`, `{firm: together}` and `<sfx CREAK>` work inside it
 * 🔊 **[Sounds from a file or a description](./SPEC.md#sounds)** — `@sounds` declares each one with a `file:` or a `prompt:`; `[CREAK hold]` plays it where it falls in the script, with `at`, `vol`, `pan` and fades
 * 🎚️ **[Tracks](./SPEC.md#7-tracks)** — `dialogue`, `foreground`, `ambience`, `music` and `transition` are built in and `@tracks` declares more, with `level`, `pan` and `duck`; `[music BED fade-in:3]` and `[music off]` start and stop a bed
 * 🏦 **[Sound banks](./SPEC.md#8-banks-include)** — `@include studio` pulls `@sounds` and `@tracks` from a `.sounds` file shared between scripts, and the script's own declaration wins
