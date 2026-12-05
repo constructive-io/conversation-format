@@ -46,9 +46,9 @@ export const AUTO = 'auto';
 /**
  * Where the whole picture sits when it is shown whole (`follow:fit`, `wide`, or a shot with no face): in the
  * middle, high or low to leave one big band below or above it, or its content (what differs from its background)
- * made as big as fits.
+ * made as big as fits: in the middle, or high or low (`content-top`, `content-bottom`).
  */
-export const FITS = ['middle', 'top', 'bottom', 'content'];
+export const FITS = ['middle', 'top', 'bottom', 'content', 'content-top', 'content-bottom'];
 /** How a key is reached from the last of its kind: tweened, or jumped to (`hold`, a cut). */
 export const EASES = ['linear', 'in', 'out', 'in-out', 'hold'];
 
@@ -59,7 +59,12 @@ const KEY_KEYS = ['follow', 'zoom', 'x', 'y', 'offset', 'ease'];
 const CAPTION_KEYS = ['font', 'size', 'colour', 'accent', 'box', 'upper', 'at', 'shade'];
 const NAME_KEYS = ['for', 'at', 'accent', 'colour', 'box', 'font', 'upper'];
 const OVERLAY_KEYS = ['at', 'size', 'for', 'opacity'];
-const SOUND_KEYS = ['under'];
+const SOUND_KEYS = ['under', 'at'];
+/**
+ * A file of sound, as a take's `[sound]` names one to hear its lines through: a sound file's own ending, or a path.
+ * Anything else in a take is one of its recordings, by label.
+ */
+const SOUND_FILE = /(\.(wav|mp3|flac|m4a|aac|aiff?|ogg|opus|caf)$)|\//i;
 /** A grade's knobs, and the values each takes: 1 (or 0) leaves the picture as it is. */
 const GRADE_KNOBS: Record<string, [number, number]> = {
   contrast: [0, 3],
@@ -267,6 +272,13 @@ function oneRecording(mark: string, args: string, example: string, ctx: Directiv
     ? `\`[${mark} ${args.trim()}]\` — one recording at a time, e.g. \`${example}\`; quote a label with spaces`
     : `\`[${mark}]\` needs a recording of the take, e.g. \`${example}\``);
   return null;
+}
+
+/** Seconds or m:ss, with a minus before them for a moment before zero. */
+function signedSeconds(value: string): number {
+  const said = value.trim();
+  if (said.startsWith('-')) return -seconds(said.slice(1));
+  return seconds(said.startsWith('+') ? said.slice(1) : said);
 }
 
 function seconds(value: string): number {
@@ -509,6 +521,8 @@ export function edit(): ConvPlugin {
         ease: oneOf(...EASES),
         hold: num(0, 60),
         fit: oneOf(...FITS),
+        source: str(),
+        caption: oneOf(...CAPTIONS),
         camera: str(),
         sound: str(),
         grade: str(),
@@ -535,8 +549,8 @@ export function edit(): ConvPlugin {
               if (n !== null) out.hold = n;
             } else if (key === 'fit') {
               if (FITS.includes(value.toLowerCase())) out.fit = value.toLowerCase();
-              else ctx.error(`\`fit:${value}\` — where the whole picture sits: \`middle\`, \`top\`, \`bottom\` or \`content\``
-                + ctx.suggest(value.toLowerCase(), FITS));
+              else ctx.error(`\`fit:${value}\` — where the whole picture sits: \`middle\`, \`top\`, \`bottom\`, \`content\`, ` +
+                '`content-top` or `content-bottom`' + ctx.suggest(value.toLowerCase(), FITS));
             } else if (key === 'offset') {
               const parts = value.split(ARROW).map((p) => p.split('/'));
               if (parts.length > 2 || parts.some((p) => p.length !== 2)) {
@@ -772,11 +786,11 @@ export function edit(): ConvPlugin {
         return camera === null ? undefined : { camera: camera.toLowerCase() === AUTO ? AUTO : camera };
       },
       sound(args, ctx) {
-        // The recording is the first word that isn't `under:`, a colon in its name or not.
+        // The recording is the first word that isn't `under:` or `at:`, a colon in its name or not.
         const out: Record<string, unknown> = {};
         const named: string[] = [];
         for (const word of words(args)) {
-          const pair = !named.length && keyed(word)?.[0] !== 'under' ? null : keyed(word);
+          const pair = !named.length && !SOUND_KEYS.includes(keyed(word)?.[0] ?? '') ? null : keyed(word);
           if (!pair) {
             named.push(word);
             continue;
@@ -785,8 +799,15 @@ export function edit(): ConvPlugin {
           if (key === 'under') {
             const n = number(value, -60, 0, 'under', ctx);
             if (n !== null) out.under = n;
+          } else if (key === 'at') {
+            // Where the file starts on the recording's timeline (the take's, in a take): seconds or m:ss, before
+            // the recording's start with a minus.
+            const n = signedSeconds(value);
+            if (Number.isFinite(n)) out.at = n;
+            else ctx.error(`\`at:${value}\` — where the file starts on the recording's timeline: seconds or m:ss, e.g. ` +
+              '`at:12.5`, or `at:-3` for a file started before it');
           } else {
-            ctx.error(`\`${key}:\` isn't a sound option` + ctx.suggest(key, SOUND_KEYS) + ' — use `under:`');
+            ctx.error(`\`${key}:\` isn't a sound option` + ctx.suggest(key, SOUND_KEYS) + ' — use `under:` or `at:`');
           }
         }
         if (named.length !== 1 || !fileName(named[0])) {
@@ -897,12 +918,22 @@ export function edit(): ConvPlugin {
         }
         // Outside a take, `[sound FILE]` is a file of sound on the recording's timeline, and `[sound best]` the
         // recording's own sound again; mixing microphones is a take's.
+        // In a take, `[sound FILE]` with `under:` or `at:` is a file of sound on the take's timeline, named by its
+        // ending or its path; a label is one of the take's own recordings, which take neither.
         if (item.type === 'mark' && item.kind === 'sound') {
-          const data = item.data as { sound: string; under?: number };
+          const data = item.data as { sound: string; under?: number; at?: number };
+          const unfiled = SOUNDS.includes(data.sound) || (take && !SOUND_FILE.test(data.sound));
+          const own = take ? "the take's own sound" : "the recording's own sound";
+          const named = take && !SOUNDS.includes(data.sound)
+            ? `; \`${data.sound}\` is read as a recording of the take: name a file of sound with its ending (\`.wav\`)` : '';
           if (!take && data.sound === 'mix') ctx.problem(item, needsTake('[sound mix]'));
-          else if (data.under !== undefined && (take || SOUNDS.includes(data.sound))) {
-            ctx.problem(item, `\`under:${data.under}\` plays the recording's own sound under a file of sound, as in ` +
-              '`[sound mix.wav under:-14]`' + (take ? '; a take is heard through its own recordings' : ''));
+          else if (data.under !== undefined && unfiled) {
+            ctx.problem(item, `\`under:${data.under}\` plays ${own} under a file of sound, as in ` +
+              '`[sound mix.wav under:-14]`' + named);
+          }
+          if (data.at !== undefined && unfiled) {
+            ctx.problem(item, `\`at:${data.at}\` says where a file of sound starts on the ${take ? "take's" : "recording's"} ` +
+              'timeline, as in `[sound mix.wav at:12.5]`' + named);
           }
         }
         if (item.type === 'mark' && !take && item.kind === 'grade' && (item.data as { camera?: string }).camera !== undefined) {
@@ -937,6 +968,20 @@ export function edit(): ConvPlugin {
               ctx.problem(item, `\`settle:${said}\` — a line's settle is \`auto\` (hold its first frame until the picture ` +
                 `settles), \`no\`, or seconds above 0 and up to ${SETTLE_MOST}`);
             } else (o as { settle: unknown }).settle = held;
+          }
+          if (typeof (o as { source?: unknown }).source === 'string') {
+            // One line cut from another recording, written as in `[source]`: a file, not a take.
+            const said = (o as { source: string }).source;
+            const t = o as { start?: number; end?: number };
+            if (/^take:/i.test(said.trim())) {
+              ctx.problem(item, `\`source:${said}\` — a line's own source is a recording file; a take is the script's ` +
+                '`[source take:NAME]`');
+            } else if (take) {
+              ctx.problem(item, `\`source:${said}\` — a short is cut from a take or from recordings, not both: this ` +
+                "script's lines are the take's");
+            } else if (t.start === undefined || t.end === undefined) {
+              ctx.problem(item, `\`source:${said}\` names the recording a line is cut from: give it \`start:\` and \`end:\` too`);
+            } else (o as { source: string }).source = fileName(said);
           }
           for (const segment of item.segments) {
             if (segment.type === 'mark' && segment.kind === 'grade') {

@@ -68,7 +68,7 @@ Everything beyond the core grammar is a plugin. The defaults:
 |---|---|
 | `effects()` | `reverb`, `reverb-mix`, `delay`, `delay-feedback`, `delay-mix`, `compress` |
 | `slides()` | `[slide ID step:N]`, and `<slide ID step:N>` inside a line |
-| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) and `fit:` on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]` (with `settle`; `settle:` on lines), `[recipe …]`, `[captions …]`, `[name …]`, `[names …]`, `[overlay …]`, `[look …]`, `[grade …]`, `[output …]`; for a take (`[source take:NAME]`), `camera:` and `sound:` on lines, `mic:` on characters, `[camera …]` and `[sound best\|mix\|LABEL]`; outside a take `[sound FILE under:DB]`; `grade:` on lines; `face:` on characters (a moment, a seat, both, or a still) |
+| `edit()` | cutting a recording: `in:`/`out:` and framing keys (`follow:`, `zoom:`, `x:`, `y:`, `offset:`, `ease:`, `hold:`) and `fit:` on lines, `source:` and `caption:` on lines, `<key …>` at a word; `[frame …]`, `[cut]`, `[join …]` (with `settle`; `settle:` on lines), `[recipe …]`, `[captions …]`, `[name …]`, `[names …]`, `[overlay …]`, `[look …]`, `[grade …]`, `[output …]`; for a take (`[source take:NAME]`), `camera:` and `sound:` on lines, `mic:` on characters, `[camera …]` and `[sound best\|mix\|LABEL]`; `[sound FILE under:DB at:T]`, in a take too; `grade:` on lines; `face:` on characters (a moment, a seat, both, or a still) |
 | `speakers()` | `[speakers …]`; `name:` and `title:` on characters |
 | `video()` | the `video` track and `[video CLIP]` |
 
