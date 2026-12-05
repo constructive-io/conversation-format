@@ -356,6 +356,20 @@ is `take [2].mp4`); no other `%` is read specially.
 (§11.5): `{ "take": "panel-01" }`. A file whose name starts with `take:` is
 written `[source ./take:1.mp4]`.
 
+One line from another recording needs no mark of its own: `source:FILE` on the
+line cuts that line from FILE, and the lines after it come from the `[source]`
+before it again. It is written as in `[source]` (a comma, which parts a line's
+keys, can't be in it: a file with one takes a `[source]` mark), needs `start:`
+and `end:`, and is a file, never a take; in a script cut from a take, whose lines
+are the take's, it is an error.
+
+```
+[source talk.mp4]
+HOST[start:1:02.5, end:1:09]: Welcome, everyone.
+GUEST[start:4.2, end:9, source:interview.mp4]: I said yes before I knew what it was.
+HOST[start:1:12, end:1:15]: And here we are.
+```
+
 ### 11.5 Edit
 
 For cutting a recording into something shorter, as a script. The lines placed in
@@ -402,7 +416,8 @@ shape (`follow:fit`, `wide`, or a shot a renderer finds no face in), `fit:` says
 where it sits: `middle` (the default), `top` or `bottom`, which leave one band
 the height of both below or above it, for captions; or `content`, its content
 (what differs from its background, as the words on a slide) made as big as
-fits, none of it cut off. `[frame fit:top]` sets it for the lines after it,
+fits, none of it cut off, in the middle; `content-top` and `content-bottom` set
+that content high or low, leaving the one big band as `top` and `bottom` do. `[frame fit:top]` sets it for the lines after it,
 `fit:` on a line for that line; it is not set at a word. Captions with no
 `at:` of their own go in the larger band, a renderer's choice where.
 
@@ -489,6 +504,7 @@ things say what each line is seen and heard through:
 | `[sound mix]` | through the take's microphones mixed, the speaker's up and the rest down |
 | `[sound LABEL]` | every line after it heard through this one recording |
 | `sound:…` on a line | that line's sound, one of the three |
+| `[sound FILE …]` | a file of sound on the take's timeline, `under:` and `at:` as below |
 | `mic:LABEL` on a character | the microphone the character wore |
 
 A LABEL names one recording of the take, as the renderer knows them (a label,
@@ -521,10 +537,13 @@ microphones mixed. Which microphone is a character's when no `mic:` says, and
 which camera `auto` picks, are the renderer's.
 
 **A file of sound.** A recording's sound is often made again apart from it: the
-voices cleaned, a mix from the sound desk, a stem. Outside a take, `[sound FILE]`
-hears the lines after it through that file, laid on the recording's timeline (the
-file's start is the recording's start), and `under:DB` (−60…0) plays the
-recording's own sound that far below it, the room under cleaned voices:
+voices cleaned, a mix from the sound desk, a stem. `[sound FILE]` hears the
+lines after it through that file, laid on the recording's timeline (the file's
+start is the recording's start, unless `at:` says), and `under:DB` (−60…0) plays
+the recording's own sound that far below it, the room under cleaned voices.
+`at:` is where the file starts on that timeline, seconds or m:ss, with a minus
+for a file started before it: `[sound desk.wav at:1:02.5]` is heard from its
+own 0:00 at 1:02.5 of the recording.
 
 ```
 [source panel.mp4]
@@ -534,11 +553,18 @@ HOST[start:12:04.5, end:12:09]: So what changed?
 GUEST[start:12:09.2, end:12:21]: We stopped shipping on Fridays.
 ```
 
-The mark is `{ "sound": "cleaned/mix.wav", "under": -14 }`, the file found from
-the script's folder, its name written as in `[source]`. `[sound best]` is the
-recording's own sound again, which is also where a later `[source]` starts.
-`under:` goes only with a file, and outside a take only: a take is heard through
-its own recordings. `[sound mix]` needs a take.
+The mark is `{ "sound": "cleaned/mix.wav", "under": -14, "at": 62.5 }`, the file
+found from the script's folder, its name written as in `[source]`. `[sound best]`
+is the recording's own sound again, which is also where a later `[source]`
+starts. `under:` and `at:` go only with a file. `[sound mix]` needs a take.
+
+In a take, a file of sound is laid on the take's timeline (`at:` in take time),
+and what `under:` plays is the take's own sound, each line as `[sound best]`
+hears it. There a `[sound]` word is a label of one of the take's recordings
+unless it is a file, so a file named with `under:` or `at:` ends with a sound
+file's ending (`.wav`, `.mp3`, `.flac`, `.m4a`, `.aac`, `.aif`, `.aiff`, `.ogg`,
+`.opus`, `.caf`) or is a path (`cleaned/mix`); without them, whether a word is a
+recording or a file beside the script is the renderer's to say.
 
 **What to look for, captions, name cards, overlays, looks, output.**
 
@@ -546,6 +572,7 @@ its own recordings. `[sound mix]` needs a take.
 |---|---|
 | `[recipe NAME]`, `[recipe SIGNAL:WEIGHT …]` | what to look for in the picture and the sound, and how much each counts, 0…10: a renderer's named signals (`talking`, `laughing`, …) or words in quotes (`"someone pointing at a screen":0.4`) |
 | `[captions …]` | a style: `pop`, `lines`, `card`, `chip` or `off`; and `font:`, `size:` (8…400), `colour:`, `accent:` (or `highlight:`), `box:` (`#rrggbb`), `upper` (or `upper:yes`, `upper:no`), `at:` and `shade:` |
+| `caption:` on a line | that line's caption style, one of the five: `caption:chip`, or `caption:off` for none; the rest as `[captions]` says |
 | `[name TITLE \| SUBTITLE …]` | a name card: a title and, after a bar, a subtitle; with `for:` (seconds, up to 60), `at:`, `accent:` (its bar), `colour:` (its words), `box:` (the bar set off behind it), `font:`, `upper:yes\|no` |
 | `[names …]` | how the name cards after it look: the same options as `[name]`, and no title |
 | `[overlay FILE …]` | a picture laid over the short (a logo, a mark), from here; with `at:`, `size:` (a share of the picture's width, above 0 and up to 1), `for:` (seconds; to the end unless given) and `opacity:` (0…1). `[overlay off]` ends the overlays showing |

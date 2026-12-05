@@ -287,12 +287,14 @@ say how a short is cut from it and shown:
 | `zoom:1@0 1.3@2.5` | keys at seconds into the line |
 | `<key zoom:1.25>` inside a line | a key at that word; `ease:hold` (or `<frame zoom:1.6>`) punches in |
 | `[frame 9:16 follow:HOST zoom:1.3]` | framing from here on; `[frame wide]` alone |
-| `[frame fit fit:top]`, `fit:content` on a line | where the whole picture sits: `middle`, `top` or `bottom` (one big band for captions), or its `content` made as big as fits |
+| `[frame fit fit:top]`, `fit:content` on a line | where the whole picture sits: `middle`, `top` or `bottom` (one big band for captions), or its `content` made as big as fits (`content-top`, `content-bottom` to set it high or low) |
+| `source:interview.mp4` on a line | that one line cut from another recording; the lines after it from the `[source]` before |
 | `[cut]`, `[join dissolve for:0.4]` | how the next line follows: `dissolve`, `fade`, `dip:white`, `whip:left`, `slide:up`, `wipe:left`, `zoom`, `circle:open`, `radial`, `blur`, `pixelize` |
 | `[cut lead:0.4]`, `[join dissolve trail:0.3]` | J-cut (sound first) and L-cut (sound runs over) |
 | `[cut settle]`, `settle:auto` on a line | hold the line's first settled frame while a slide fades in under it (`settle:0.6` for a set time, `settle:no` on a line) |
 | `[recipe conversation]`, `[recipe talking:1 "someone pointing at a screen":0.4]` | what to look for, and how much each counts |
 | `[captions pop]`, `[captions card accent:#e4572e]`, `[captions chip at:0.7]` | captions: `pop`, `lines`, `card` (words on a box), `chip` (the said word on a chip) or `off`; `font:`, `size:`, `colour:`, `accent:`, `box:`, `upper`, `at:`, `shade:` |
+| `caption:chip`, `caption:off` on a line | that line's caption style, the rest as `[captions]` says |
 | `[name Jo Example \| Host for:3 at:upper]` | a name card from here, for `for:` seconds; `accent:`, `colour:`, `font:`, `upper:no` |
 | `[names for:3 at:0.07 accent:#e4572e]` | how the name cards after it look: `[name]`'s options, no title |
 | `[overlay logo.png at:top-right size:0.12]` | a picture over the short, from here; `for:`, `opacity:`, `at:0.9/0.1`; `[overlay off]` ends it, `<overlay …>` starts one at a word |
@@ -337,7 +339,7 @@ timeline. `[source take:NAME]` names it, and `start:`/`end:` are in its time
 | `[camera WIDE]`, `camera:TIGHT` on a line | which camera the lines are seen through; `auto` is the engine's choice |
 | `[sound best]` | each line through its speaker's own microphone (the default) |
 | `[sound mix]`, `[sound LAV1]`, `sound:…` on a line | the microphones mixed, or one recording |
-| `[sound mix.wav under:-14]` (not a take) | the lines heard through another file on the recording's timeline (cleaned voices, a stem), its own sound 14 dB under; `[sound best]` is its own again |
+| `[sound mix.wav under:-14]` | the lines heard through another file on the recording's (or take's) timeline (cleaned voices, a stem), its own sound 14 dB under; `at:1:02.5` when the file starts later (`at:-3`, sooner); `[sound best]` is its own again |
 | `HOST: { persona: host, mic: LAV1 }` | the microphone a character wore |
 | `GUEST: { persona: guest, face: 4:22 middle }` | how to tell their face from the others, to follow them: a moment (`52.5`), a seat (`left`, `middle`, `right`), both, or a still (`faces/jo.jpg`) |
 
